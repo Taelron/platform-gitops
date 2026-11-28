@@ -6,6 +6,11 @@ kind: CiliumLoadBalancerIPPool
 metadata:
   name: shared-gateways
 spec:
+  # Only the gateway Services: HAProxy sends public traffic to .200, so no
+  # other Service may take an address from this pool.
+  serviceSelector:
+    matchLabels:
+      io.kubernetes.service.namespace: istio-gateways
   blocks:
     - start: 192.168.20.200
       stop: 192.168.20.209
@@ -17,6 +22,9 @@ kind: CiliumL2AnnouncementPolicy
 metadata:
   name: shared-gateways
 spec:
+  serviceSelector:
+    matchLabels:
+      io.kubernetes.service.namespace: istio-gateways
   loadBalancerIPs: true
   interfaces:
     - ^(eth|en).*
