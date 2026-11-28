@@ -10,6 +10,10 @@ metadata:
   namespace: keycloak
 spec:
   instances: 1
+  # The stock image is not built for this configuration: Keycloak builds
+  # itself at each start (about a minute), no custom image to maintain. The
+  # operator's default, --optimized, refuses a first start on it (measured).
+  startOptimized: false
   image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
   db:
     vendor: postgres
