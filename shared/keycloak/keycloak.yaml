@@ -29,20 +29,14 @@ spec:
     httpEnabled: true
   proxy:
     headers: xforwarded
-  # The X-Forwarded headers are trusted only from the pod network, and only
-  # the public gateway's pods (and this namespace, for the realm Job) reach
-  # the HTTP port: nothing else can claim another client address or host.
+  # The X-Forwarded headers are trusted only from the pod network; who may
+  # reach Keycloak at all is networkpolicy.yaml (the operator's own policy
+  # cannot admit HBONE, port 15008, which the ambient mesh needs).
   additionalOptions:
     - name: proxy-trusted-addresses
       value: 10.44.0.0/16
   networkPolicy:
-    enabled: true
-    http:
-      - namespaceSelector:
-          matchLabels: {kubernetes.io/metadata.name: istio-gateways}
-        podSelector:
-          matchLabels: {istio: gateway-public}
-      - podSelector: {}
+    enabled: false
   ingress:
     enabled: false
   resources:
