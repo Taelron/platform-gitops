@@ -1,0 +1,19 @@
+# Kargo v1.12.7 (chart 1.12.7) in shared (decision 15): the entry point for
+# everything that reaches test or demo; Argo CD applies. Image by digest.
+image:
+  tag: "v1.12.7@sha256:f12070174ddd40a645008c60e9d51477d52d1e088ed9bc2ec442e779fbda0bf1"
+
+api:
+  # No local admin: sign-in comes through the platform Keycloak over OIDC
+  # (step 5, decision 5). Until then Kargo is driven from Git; its UI has no
+  # login and no public name.
+  adminAccount:
+    enabled: false
+
+controller:
+  argocd:
+    # Argo CD runs in namespace argocd of this same cluster.
+    namespace: argocd
+  rollouts:
+    # AnalysisRuns through Argo Rollouts (shared/argo-rollouts).
+    integrationEnabled: true
