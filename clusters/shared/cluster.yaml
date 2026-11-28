@@ -50,8 +50,11 @@ metadata:
 apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
 kind: LibvirtMachineTemplate
 metadata:
-  # Templates are immutable: a new size is a new name.
-  name: shared-6c24g
+  # Templates are immutable: a new size, or a new VM definition, is a new
+  # name, and the control plane rolls its node onto it. -2: VMs created by
+  # CAPLV v0.2.1-taelron.4 have ACPI, so a host stop shuts them down cleanly
+  # (TAE-139, 28 November 2026).
+  name: shared-6c24g-2
   namespace: shared
 spec:
   template:
@@ -93,7 +96,7 @@ spec:
       infrastructureRef:
         apiGroup: infrastructure.cluster.x-k8s.io
         kind: LibvirtMachineTemplate
-        name: shared-6c24g
+        name: shared-6c24g-2
   agentConfig:
     # No taint: the one node runs the control plane and the workloads.
     kubelet:
