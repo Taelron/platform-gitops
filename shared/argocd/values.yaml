@@ -1,0 +1,28 @@
+# Argo CD in shared (Platform Design Decisions 15), chart argo-cd 10.20.0
+# (Argo CD v3.6.3). Images by digest (Kubernetes Deployment baseline).
+global:
+  image:
+    tag: "v3.6.3@sha256:f2e45010dbd6aeff01b845d212b436b2d8e7f44d90d437274906c2ab21e59e0d"
+
+redis:
+  image:
+    tag: "8.6.4-alpine@sha256:2cc044fc5a07c9b701f8f1255a309ae9ad7856e694ac03513bf3648c01e40763"
+
+# Sign-in comes with the platform Keycloak over OIDC (step 5); no Dex.
+dex:
+  enabled: false
+
+notifications:
+  enabled: false
+
+configs:
+  rbac:
+    # Read-only for people (GitOps baseline, pattern 5). The local admin is
+    # the break-glass account (decision 5), for when Keycloak is down.
+    policy.default: role:readonly
+
+# No ingress: argocd.shared.taelron.com comes with Istio's public gateway
+# (step 4) and Keycloak (step 5).
+server:
+  ingress:
+    enabled: false
