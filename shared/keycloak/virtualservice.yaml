@@ -1,0 +1,15 @@
+# keycloak.shared.taelron.com through the public gateway (ALB, HAProxy,
+# .200) to Keycloak's HTTP port.
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: keycloak
+  namespace: keycloak
+spec:
+  hosts: [keycloak.shared.taelron.com]
+  gateways: [istio-gateways/public]
+  http:
+    - route:
+        - destination:
+            host: keycloak-service.keycloak.svc.cluster.local
+            port: {number: 8080}
