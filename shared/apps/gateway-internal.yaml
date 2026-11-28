@@ -18,6 +18,10 @@ spec:
     - repoURL: https://github.com/Taelron/platform-gitops.git
       targetRevision: main
       ref: values
+    # Its HTTPS listener and certificate.
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: main
+      path: shared/gateway-internal
   destination:
     server: https://kubernetes.default.svc
     namespace: istio-gateways

@@ -1,0 +1,17 @@
+# Through the internal gateway, Mimir takes remote writes only: Alloy on the
+# host, test and demo pushes; Grafana queries inside shared.
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: mimir
+  namespace: mimir
+spec:
+  hosts: [mimir.shared.int.taelron.com]
+  gateways: [istio-gateways/internal]
+  http:
+    - match:
+        - uri: {exact: /api/v1/push}
+      route:
+        - destination:
+            host: mimir.mimir.svc.cluster.local
+            port: {number: 8080}
