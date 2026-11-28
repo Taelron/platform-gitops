@@ -2,7 +2,7 @@
 # Kargo, Grafana, AAP and OpenBao, on PostgreSQL keycloak_platform on the
 # host (decision 7). Public name keycloak.shared.taelron.com: ALB, HAProxy,
 # then the public gateway .200, which ends TLS (pull request 3); in the
-# cluster it speaks plain HTTP behind the gateway.
+# cluster it speaks HTTP behind the gateway, in Istio's ambient mesh.
 apiVersion: k8s.keycloak.org/v2beta1
 kind: Keycloak
 metadata:
@@ -25,6 +25,20 @@ spec:
     httpEnabled: true
   proxy:
     headers: xforwarded
+  # The X-Forwarded headers are trusted only from the pod network, and only
+  # the public gateway's pods (and this namespace, for the realm Job) reach
+  # the HTTP port: nothing else can claim another client address or host.
+  additionalOptions:
+    - name: proxy-trusted-addresses
+      value: 10.44.0.0/16
+  networkPolicy:
+    enabled: true
+    http:
+      - namespaceSelector:
+          matchLabels: {kubernetes.io/metadata.name: istio-gateways}
+        podSelector:
+          matchLabels: {istio: gateway-public}
+      - podSelector: {}
   ingress:
     enabled: false
   resources:

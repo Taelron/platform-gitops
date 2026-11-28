@@ -23,6 +23,10 @@ spec:
         duration: 30s
         factor: 2
         maxDuration: 10m
+    # In Istio's ambient mesh, like OpenBao, cert-manager and External Secrets.
+    managedNamespaceMetadata:
+      labels:
+        istio.io/dataplane-mode: ambient
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
