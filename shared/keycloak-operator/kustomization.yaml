@@ -1,0 +1,44 @@
+# Keycloak Operator 26.8.2 (keycloak.org), the upstream manifests of
+# keycloak/keycloak-k8s-resources at tag 26.8.2, vendored as they are; this
+# file only pins both images by digest. It watches namespace keycloak, where
+# the platform Keycloak runs (shared/keycloak).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: keycloak
+
+resources:
+  - keycloakoidcclients.k8s.keycloak.org-v1.yml
+  - keycloakrealmimports.k8s.keycloak.org-v1.yml
+  - keycloaks.k8s.keycloak.org-v1.yml
+  - keycloaksamlclients.k8s.keycloak.org-v1.yml
+  - kubernetes.yml
+
+transformers:
+  - |-
+    apiVersion: builtin
+    kind: NamespaceTransformer
+    metadata:
+      name: notImportantHere
+    setRoleBindingSubjects: allServiceAccounts
+    fieldSpecs:
+    - path: metadata/namespace
+      create: true
+
+images:
+  - name: quay.io/keycloak/keycloak-operator
+    newTag: 26.8.2@sha256:f9b9a2be5db09d988c3706a6685763de1a3ac2b2f61315b21539cb99d0594efb
+
+# The Keycloak image the operator starts, by digest too.
+patches:
+  - target: {kind: Deployment, name: keycloak-operator}
+    patch: |-
+      - op: replace
+        path: /spec/template/spec/containers/0/env/1/value
+        value: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+      - op: replace
+        path: /spec/template/spec/containers/0/env/2/value
+        value: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+      - op: replace
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: IfNotPresent

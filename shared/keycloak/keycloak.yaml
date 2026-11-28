@@ -1,0 +1,32 @@
+# The platform Keycloak (decision 5): sign-in with MFA for Rancher, Argo CD,
+# Kargo, Grafana, AAP and OpenBao, on PostgreSQL keycloak_platform on the
+# host (decision 7). Public name keycloak.shared.taelron.com: ALB, HAProxy,
+# then the public gateway .200, which ends TLS (pull request 3); in the
+# cluster it speaks plain HTTP behind the gateway.
+apiVersion: k8s.keycloak.org/v2beta1
+kind: Keycloak
+metadata:
+  name: keycloak
+  namespace: keycloak
+spec:
+  instances: 1
+  image: quay.io/keycloak/keycloak:26.8.2@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+  db:
+    vendor: postgres
+    url: jdbc:postgresql://192.168.10.11:5432/keycloak_platform?sslmode=require
+    usernameSecret: {name: keycloak-db, key: username}
+    passwordSecret: {name: keycloak-db, key: password}
+  bootstrapAdmin:
+    user:
+      secret: keycloak-admin
+  hostname:
+    hostname: https://keycloak.shared.taelron.com
+  http:
+    httpEnabled: true
+  proxy:
+    headers: xforwarded
+  ingress:
+    enabled: false
+  resources:
+    requests: {cpu: 250m, memory: 1Gi}
+    limits: {memory: 2Gi}
