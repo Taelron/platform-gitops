@@ -1,0 +1,27 @@
+# RKE2's Cilium in shared (decision 27): alongside Istio, Hubble with its
+# relay (UI in M6), and one operator: the cluster has one node, and the
+# chart's two operator replicas cannot share it.
+#
+# The node also holds this object as a file (clusters/shared/cluster.yaml,
+# without operator.replicas): an RKE2 restart writes that copy back, and
+# Argo CD's self-heal restores this one. The file goes at the next planned
+# node rollout (an RKE2 upgrade).
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: rke2-cilium
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    cni:
+      exclusive: false
+    socketLB:
+      hostNamespaceOnly: true
+    hubble:
+      enabled: true
+      relay:
+        enabled: true
+      ui:
+        enabled: false
+    operator:
+      replicas: 1

@@ -1,0 +1,21 @@
+# The root application of the shared cluster's Argo CD (GitOps baseline,
+# pattern 1): every Application in shared/apps, from main. Applied once by
+# platform-infra (playbooks/argocd_bootstrap.yml); not managed by itself.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Taelron/platform-gitops.git
+    targetRevision: main
+    path: shared/apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
