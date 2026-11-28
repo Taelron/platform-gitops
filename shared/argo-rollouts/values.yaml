@@ -1,0 +1,10 @@
+# Argo Rollouts v1.10.2 (chart 2.43.12) in shared, beside Kargo, for the
+# AnalysisRuns that verify each promotion (GitOps baseline). Controller only:
+# no dashboard; nothing here uses Rollout objects.
+controller:
+  image:
+    tag: "v1.10.2@sha256:2a395642ea411ae7b09274a560c3934b16134dfe36f5ffaaa6054c8a21a2eecf"
+  replicas: 1
+dashboard:
+  enabled: false
+installCRDs: true
