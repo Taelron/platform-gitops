@@ -19,6 +19,10 @@ spec:
     - repoURL: https://github.com/Taelron/platform-gitops.git
       targetRevision: main
       ref: values
+    # STRICT mTLS into the namespace (Istio ambient).
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: main
+      path: shared/openbao-mesh
   destination:
     server: https://kubernetes.default.svc
     namespace: openbao
@@ -32,6 +36,10 @@ spec:
         duration: 30s
         factor: 2
         maxDuration: 10m
+    # In Istio's ambient mesh: ztunnel carries its traffic over mTLS.
+    managedNamespaceMetadata:
+      labels:
+        istio.io/dataplane-mode: ambient
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true

@@ -35,7 +35,8 @@ server:
       listener "tcp" {
         address         = "[::]:8200"
         cluster_address = "[::]:8201"
-        # In the mesh: ztunnel carries the traffic over mTLS (Istio ambient).
+        # The namespace is in Istio's ambient mesh with STRICT mTLS
+        # (shared/apps/openbao.yaml, shared/openbao-mesh): ztunnel encrypts.
         tls_disable     = 1
       }
       # Connection from BAO_PG_CONNECTION_URL; OpenBao creates its tables.
