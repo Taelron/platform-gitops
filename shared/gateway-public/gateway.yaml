@@ -1,0 +1,35 @@
+# The public gateway's HTTPS listener (decisions 4 and 11): reached on
+# 192.168.20.200:443 by HAProxy only (flow 2), which sends each public name
+# of *.shared.taelron.com with its SNI. check.shared.taelron.com is the name
+# HAProxy's health check uses. A name is added here once its sign-in through
+# Keycloak works.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: gateway-public
+  namespace: istio-gateways
+spec:
+  secretName: gateway-public-tls
+  dnsNames:
+    - check.shared.taelron.com
+    - keycloak.shared.taelron.com
+  issuerRef:
+    kind: Issuer
+    name: openbao-public
+---
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: public
+  namespace: istio-gateways
+spec:
+  selector:
+    istio: gateway-public
+  servers:
+    - port: {number: 443, name: https, protocol: HTTPS}
+      tls:
+        mode: SIMPLE
+        credentialName: gateway-public-tls
+      hosts:
+        - check.shared.taelron.com
+        - keycloak.shared.taelron.com

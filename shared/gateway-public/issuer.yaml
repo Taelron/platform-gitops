@@ -1,0 +1,55 @@
+# The public gateway's certificate issuer: OpenBao PKI role shared-public
+# (names under shared.taelron.com only), through Kubernetes auth role
+# cert-manager-public, which binds this namespace's service account
+# openbao-issuer-public (platform-infra, group_vars openbao). HAProxy
+# verifies the certificate with the internal root CA.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: openbao-issuer-public
+  namespace: istio-gateways
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: openbao-issuer-public-token
+  namespace: istio-gateways
+rules:
+  - apiGroups: [""]
+    resources: [serviceaccounts/token]
+    resourceNames: [openbao-issuer-public]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: openbao-issuer-public-token
+  namespace: istio-gateways
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: openbao-issuer-public-token
+subjects:
+  - kind: ServiceAccount
+    name: cert-manager
+    namespace: cert-manager
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: openbao-public
+  namespace: istio-gateways
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  vault:
+    server: http://openbao.openbao.svc.cluster.local:8200
+    path: pki_int/sign/shared-public
+    auth:
+      kubernetes:
+        mountPath: /v1/auth/kubernetes
+        role: cert-manager-public
+        # A namespaced Issuer asks for the audience
+        # vault://istio-gateways/openbao-public, which the role expects.
+        serviceAccountRef:
+          name: openbao-issuer-public
