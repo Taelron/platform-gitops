@@ -1,0 +1,24 @@
+# OpenBao as shared's internal certificate authority (decision 22): signs
+# through pki_int role shared, names under shared.int.taelron.com only.
+# Kubernetes auth role cert-manager and policy cert-manager-shared are
+# written by platform-infra (playbooks/openbao_init.yml). cert-manager asks
+# for a token of openbao-issuer with the audience vault://openbao, which
+# that role expects.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: openbao
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  vault:
+    # Plain HTTP inside Istio's ambient mesh: ztunnel carries it over mTLS
+    # (namespace cert-manager in the mesh, STRICT in openbao).
+    server: http://openbao.openbao.svc.cluster.local:8200
+    path: pki_int/sign/shared
+    auth:
+      kubernetes:
+        mountPath: /v1/auth/kubernetes
+        role: cert-manager
+        serviceAccountRef:
+          name: openbao-issuer
