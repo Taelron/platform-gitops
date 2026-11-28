@@ -109,6 +109,18 @@ spec:
             shell: /bin/bash
   gzipUserData: false
   files:
+    # No Traefik: Istio's gateways are shared's ingress (decision 11), and
+    # RKE2's Traefik CRD chart would own the Gateway API CRDs that Istio's
+    # ambient mode needs at its own version. CAPRKE2 v0.25.3's
+    # disableComponents cannot name rke2-traefik; RKE2's own config can
+    # ("+" appends to the list CAPRKE2 writes).
+    - path: /etc/rancher/rke2/config.yaml.d/40-no-traefik.yaml
+      owner: root:root
+      permissions: "0600"
+      content: |
+        disable+:
+          - rke2-traefik
+          - rke2-traefik-crd
     # Cilium alongside Istio: Cilium does not own the CNI configuration alone,
     # and its socket load balancing stays in the host namespace, so Istio's
     # redirection in the pods keeps working. Hubble with its relay; the UI

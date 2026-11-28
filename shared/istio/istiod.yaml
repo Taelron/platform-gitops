@@ -1,0 +1,8 @@
+# istiod 1.30.8, ambient (TAE-139). Images by digest, as full references:
+# Istio's charts use an image that contains a "/" as is.
+profile: ambient
+pilot:
+  image: docker.io/istio/pilot:1.30.8@sha256:2870bd69cfe503eca0f703d6d17511daaae2167012d418297054f735a05bc8f2
+global:
+  proxy:
+    image: docker.io/istio/proxyv2:1.30.8@sha256:a40d8ac073a342b07a748e6c81675636b298cd3e9bd6a7eb14036187b052d350
