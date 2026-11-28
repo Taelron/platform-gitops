@@ -18,6 +18,10 @@ spec:
     - repoURL: https://github.com/Taelron/platform-gitops.git
       targetRevision: main
       ref: values
+    # OpenBao as its source (platform-infra writes the OpenBao side).
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: main
+      path: shared/openbao-clients/cert-manager
   destination:
     server: https://kubernetes.default.svc
     namespace: cert-manager
@@ -25,6 +29,10 @@ spec:
     automated:
       prune: true
       selfHeal: true
+    # In Istio's ambient mesh: OpenBao accepts only mTLS (STRICT).
+    managedNamespaceMetadata:
+      labels:
+        istio.io/dataplane-mode: ambient
     syncOptions:
       - CreateNamespace=true
       - ServerSideApply=true
