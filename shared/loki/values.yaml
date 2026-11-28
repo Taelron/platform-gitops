@@ -1,0 +1,75 @@
+# Loki 3.7.11 (grafana-community chart 21.6.4) in shared, Monolithic: one
+# binary on the single node (TAE-139). Chunks, index and rules in Garage
+# bucket loki; the write-ahead log on local-path, lost at a node replacement
+# (PO decision 4 of 28 November 2026). The Garage key comes from the
+# environment (-config.expand-env).
+deploymentMode: Monolithic
+
+loki:
+  image:
+    tag: "3.7.11@sha256:4c86f2ad5003304c8da84d29da2279b04eb999d716f8089c88e4fa4a44b0781e"
+  auth_enabled: false
+  commonConfig:
+    replication_factor: 1
+  schemaConfig:
+    configs:
+      - from: "2026-11-28"
+        store: tsdb
+        object_store: s3
+        schema: v13
+        index:
+          prefix: index_
+          period: 24h
+  storage:
+    type: s3
+    bucketNames:
+      chunks: loki
+      ruler: loki
+    s3:
+      # Garage on the host (decision 21, flow 9).
+      endpoint: 192.168.10.14:3900
+      region: garage
+      accessKeyId: ${GARAGE_ACCESS_KEY_ID}
+      secretAccessKey: ${GARAGE_SECRET_ACCESS_KEY}
+      s3ForcePathStyle: true
+      insecure: true
+  limits_config:
+    # 30 days, within the 45 GB Garage gives Mimir, Loki and Tempo.
+    retention_period: 720h
+  compactor:
+    retention_enabled: true
+    delete_request_store: s3
+  analytics:
+    reporting_enabled: false
+
+singleBinary:
+  replicas: 1
+  extraArgs:
+    - -config.expand-env=true
+  extraEnvFrom:
+    - secretRef:
+        name: loki-garage
+  persistence:
+    storageClass: local-path
+    size: 10Gi
+  resources:
+    requests: {cpu: 250m, memory: 512Mi}
+    limits: {memory: 2Gi}
+
+# Monolithic: no simple-scalable or distributed components.
+read: {replicas: 0}
+write: {replicas: 0}
+backend: {replicas: 0}
+
+# One node: no memcached caches (8 GB by default), no nginx gateway in
+# front, no canary, no test pod.
+chunksCache: {enabled: false}
+resultsCache: {enabled: false}
+gateway: {enabled: false}
+lokiCanary: {enabled: false}
+test: {enabled: false}
+
+# Rules come from Git when needed, not from ConfigMaps watched by a sidecar.
+sidecar:
+  rules:
+    enabled: false

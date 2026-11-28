@@ -1,0 +1,55 @@
+# Mimir 3.2.6 as one binary (-target=all) on the single node of shared
+# (TAE-139): blocks and rules in Garage bucket mimir under their prefixes;
+# the write-ahead log and caches on local-path, lost at a node replacement
+# (PO decision 4 of 28 November 2026). The Garage key comes from the
+# environment (-config.expand-env).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mimir
+  namespace: mimir
+data:
+  mimir.yaml: |
+    target: all
+    multitenancy_enabled: false
+    server:
+      http_listen_port: 8080
+      grpc_listen_port: 9095
+      log_level: info
+    common:
+      storage:
+        backend: s3
+        s3:
+          # Garage on the host (decision 21, flow 9).
+          endpoint: 192.168.10.14:3900
+          region: garage
+          insecure: true
+          bucket_lookup_type: path
+          bucket_name: mimir
+          access_key_id: ${GARAGE_ACCESS_KEY_ID}
+          secret_access_key: ${GARAGE_SECRET_ACCESS_KEY}
+    blocks_storage:
+      storage_prefix: blocks
+      tsdb:
+        dir: /data/tsdb
+      bucket_store:
+        sync_dir: /data/tsdb-sync
+    ruler_storage:
+      storage_prefix: ruler
+    ruler:
+      rule_path: /data/ruler
+    compactor:
+      data_dir: /data/compactor
+    ingester:
+      ring:
+        replication_factor: 1
+    store_gateway:
+      sharding_ring:
+        replication_factor: 1
+    limits:
+      # 30 days, within the 45 GB Garage gives Mimir, Loki and Tempo.
+      compactor_blocks_retention_period: 30d
+    activity_tracker:
+      filepath: /data/metrics-activity.log
+    usage_stats:
+      enabled: false
