@@ -1,0 +1,158 @@
+# Grafana Alloy v1.21.3 (chart 1.15.0, the host's version) in shared, one
+# pod per node (decision 20): the node's metrics, its kubelet and cAdvisor,
+# the logs of its pods and the cluster's events, sent inside the cluster to
+# Mimir and Loki with label cluster="shared".
+image:
+  digest: sha256:8ab871206bd2d8f89277f53abffee5f452a293980788d52f85fa183a87a505a4
+
+controller:
+  type: daemonset
+  volumes:
+    extra:
+      - {name: proc, hostPath: {path: /proc}}
+      - {name: sys, hostPath: {path: /sys}}
+      - {name: root, hostPath: {path: /}}
+
+alloy:
+  mounts:
+    extra:
+      - {name: proc, mountPath: /host/proc, readOnly: true}
+      - {name: sys, mountPath: /host/sys, readOnly: true}
+      - {name: root, mountPath: /host/root, readOnly: true, mountPropagation: HostToContainer}
+  extraEnv:
+    - name: NODE_NAME
+      valueFrom:
+        fieldRef: {fieldPath: spec.nodeName}
+  configMap:
+    content: |
+      logging {
+        level  = "info"
+        format = "logfmt"
+      }
+
+      // This node, from the host's /proc and /sys.
+      prometheus.exporter.unix "node" {
+        procfs_path = "/host/proc"
+        sysfs_path  = "/host/sys"
+        rootfs_path = "/host/root"
+      }
+
+      prometheus.scrape "node" {
+        targets         = prometheus.exporter.unix.node.targets
+        forward_to      = [prometheus.remote_write.mimir.receiver]
+        scrape_interval = "60s"
+      }
+
+      // The kubelet and cAdvisor of this node only.
+      discovery.kubernetes "nodes" {
+        role = "node"
+      }
+
+      discovery.relabel "this_node" {
+        targets = discovery.kubernetes.nodes.targets
+        rule {
+          source_labels = ["__meta_kubernetes_node_name"]
+          regex         = sys.env("NODE_NAME")
+          action        = "keep"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_node_name"]
+          target_label  = "node"
+        }
+      }
+
+      // The kubelet's serving certificate is self-signed by RKE2 on the
+      // node, so it cannot be checked against the cluster's CA; the target
+      // is the node Alloy runs on, and the token is Alloy's own.
+      prometheus.scrape "kubelet" {
+        targets           = discovery.relabel.this_node.output
+        job_name          = "kubelet"
+        scheme            = "https"
+        bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+        tls_config {
+          insecure_skip_verify = true
+        }
+        forward_to      = [prometheus.remote_write.mimir.receiver]
+        scrape_interval = "60s"
+      }
+
+      prometheus.scrape "cadvisor" {
+        targets           = discovery.relabel.this_node.output
+        job_name          = "cadvisor"
+        metrics_path      = "/metrics/cadvisor"
+        scheme            = "https"
+        bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+        tls_config {
+          insecure_skip_verify = true
+        }
+        forward_to      = [prometheus.remote_write.mimir.receiver]
+        scrape_interval = "60s"
+      }
+
+      // Logs of the pods on this node, read through the API server.
+      discovery.kubernetes "pods" {
+        role = "pod"
+        selectors {
+          role  = "pod"
+          field = "spec.nodeName=" + sys.env("NODE_NAME")
+        }
+      }
+
+      discovery.relabel "pod_logs" {
+        targets = discovery.kubernetes.pods.targets
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label  = "namespace"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          target_label  = "pod"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_container_name"]
+          target_label  = "container"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name"]
+          target_label  = "app"
+        }
+      }
+
+      loki.source.kubernetes "pods" {
+        targets    = discovery.relabel.pod_logs.output
+        forward_to = [loki.write.loki.receiver]
+      }
+
+      // The cluster's events. One node today; with more, every pod would
+      // send them, so they move to a single instance then.
+      loki.source.kubernetes_events "events" {
+        forward_to = [loki.write.loki.receiver]
+      }
+
+      prometheus.remote_write "mimir" {
+        external_labels = {"cluster" = "shared"}
+        endpoint {
+          url = "http://mimir.mimir.svc.cluster.local:8080/api/v1/push"
+        }
+      }
+
+      loki.write "loki" {
+        external_labels = {"cluster" = "shared"}
+        endpoint {
+          url = "http://loki.loki.svc.cluster.local:3100/loki/api/v1/push"
+        }
+      }
+
+# Only what this configuration uses: discovery, pod logs and events. Not the
+# chart's default read on every Secret and ConfigMap, nor operator CRDs.
+rbac:
+  rules:
+    - apiGroups: ["", "discovery.k8s.io"]
+      resources: ["endpoints", "endpointslices", "pods", "services"]
+      verbs: ["get", "list", "watch"]
+    - apiGroups: [""]
+      resources: ["pods/log", "namespaces"]
+      verbs: ["get", "list", "watch"]
+    - apiGroups: [""]
+      resources: ["events"]
+      verbs: ["get", "list", "watch"]
