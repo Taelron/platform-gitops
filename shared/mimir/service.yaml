@@ -1,0 +1,23 @@
+# Mimir's API: remote write at /api/v1/push, PromQL at /prometheus.
+apiVersion: v1
+kind: Service
+metadata:
+  name: mimir
+  namespace: mimir
+spec:
+  selector: {app.kubernetes.io/name: mimir}
+  ports:
+    - {name: http, port: 8080, targetPort: http}
+    - {name: grpc, port: 9095, targetPort: grpc}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mimir-headless
+  namespace: mimir
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector: {app.kubernetes.io/name: mimir}
+  ports:
+    - {name: memberlist, port: 7946, targetPort: memberlist}
