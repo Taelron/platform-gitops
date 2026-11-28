@@ -1,0 +1,20 @@
+# StorageClass local-path in shared, for data that may be lost at a node
+# replacement (TAE-139, decision 4 of 28 November 2026).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: local-path
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Taelron/platform-gitops.git
+    targetRevision: main
+    path: shared/local-path
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: local-path-storage
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

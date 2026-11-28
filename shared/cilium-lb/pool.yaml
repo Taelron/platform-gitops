@@ -1,0 +1,30 @@
+# Gateway IPs of shared (Zones: br-shared .200 to .209): the public Istio
+# gateway takes .200, the internal one .201 (decision 11), each asking for
+# its address by name.
+apiVersion: cilium.io/v2
+kind: CiliumLoadBalancerIPPool
+metadata:
+  name: shared-gateways
+spec:
+  # Only the gateway Services: HAProxy sends public traffic to .200, so no
+  # other Service may take an address from this pool.
+  serviceSelector:
+    matchLabels:
+      io.kubernetes.service.namespace: istio-gateways
+  blocks:
+    - start: 192.168.20.200
+      stop: 192.168.20.209
+---
+# Cilium answers ARP for those addresses on the node's NIC (virtio: enp* or
+# eth*). Needs kube-proxy replacement (clusters/shared/cluster.yaml).
+apiVersion: cilium.io/v2alpha1
+kind: CiliumL2AnnouncementPolicy
+metadata:
+  name: shared-gateways
+spec:
+  serviceSelector:
+    matchLabels:
+      io.kubernetes.service.namespace: istio-gateways
+  loadBalancerIPs: true
+  interfaces:
+    - ^(eth|en).*
