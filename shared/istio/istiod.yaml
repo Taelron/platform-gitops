@@ -6,3 +6,7 @@ pilot:
 global:
   proxy:
     image: docker.io/istio/proxyv2:1.30.8@sha256:a40d8ac073a342b07a748e6c81675636b298cd3e9bd6a7eb14036187b052d350
+
+# One node: one replica, no HorizontalPodAutoscaler (it had no CPU metrics
+# and made Argo CD report istiod Degraded).
+autoscaleEnabled: false
