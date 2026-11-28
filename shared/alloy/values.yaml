@@ -61,16 +61,16 @@ alloy:
         }
       }
 
-      // The kubelet's serving certificate is self-signed by RKE2 on the
-      // node, so it cannot be checked against the cluster's CA; the target
-      // is the node Alloy runs on, and the token is Alloy's own.
+      // RKE2 signs the kubelet's serving certificate with the cluster CA
+      // (the pods' ca.crt, measured 28 November 2026), and the certificate
+      // names the node's IP, which is the target: verified like the API.
       prometheus.scrape "kubelet" {
         targets           = discovery.relabel.this_node.output
         job_name          = "kubelet"
         scheme            = "https"
         bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
         tls_config {
-          insecure_skip_verify = true
+          ca_file = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
         }
         forward_to      = [prometheus.remote_write.mimir.receiver]
         scrape_interval = "60s"
@@ -83,7 +83,7 @@ alloy:
         scheme            = "https"
         bearer_token_file = "/var/run/secrets/kubernetes.io/serviceaccount/token"
         tls_config {
-          insecure_skip_verify = true
+          ca_file = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
         }
         forward_to      = [prometheus.remote_write.mimir.receiver]
         scrape_interval = "60s"
