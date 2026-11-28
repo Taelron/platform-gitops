@@ -1,0 +1,35 @@
+# ExternalDNS in shared (decision 13): shared's internal names under
+# shared.int.taelron.com, written to BIND on the host by RFC 2136 with the
+# key shared-update, which BIND lets update only that subdomain.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: external-dns
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://kubernetes-sigs.github.io/external-dns
+      chart: external-dns
+      targetRevision: 1.24.0
+      helm:
+        releaseName: external-dns
+        valueFiles:
+          - $values/shared/external-dns/values.yaml
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: main
+      ref: values
+    # The TSIG key, from OpenBao through External Secrets.
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: main
+      path: shared/external-dns-secret
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: external-dns
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
