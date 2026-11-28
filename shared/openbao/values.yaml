@@ -1,0 +1,49 @@
+# OpenBao 2.7.3 in shared (decisions 18, 22, 23 as changed on 28 November
+# 2026, TAE-139): storage in PostgreSQL openbao_shared on the host, so it
+# survives node replacements and pgBackRest backs it up; unsealed by itself
+# with the static seal. Both Secrets come from SSM through platform-infra
+# (playbooks/cluster_secrets.yml), never from Git.
+injector:
+  # No agent injector (GitOps baseline): apps read OpenBao through External Secrets.
+  enabled: false
+
+server:
+  image:
+    tag: "2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9"
+  # No volume of its own: the data is in PostgreSQL.
+  dataStorage:
+    enabled: false
+  auditStorage:
+    enabled: false
+  extraSecretEnvironmentVars:
+    - envName: BAO_PG_CONNECTION_URL
+      secretName: openbao-storage
+      secretKey: BAO_PG_CONNECTION_URL
+  volumes:
+    - name: seal
+      secret:
+        secretName: openbao-seal
+        defaultMode: 0400
+  volumeMounts:
+    - name: seal
+      mountPath: /openbao/seal
+      readOnly: true
+  standalone:
+    enabled: true
+    config: |
+      ui = true
+      listener "tcp" {
+        address         = "[::]:8200"
+        cluster_address = "[::]:8201"
+        # In the mesh: ztunnel carries the traffic over mTLS (Istio ambient).
+        tls_disable     = 1
+      }
+      # Connection from BAO_PG_CONNECTION_URL; OpenBao creates its tables.
+      storage "postgresql" {
+        ha_enabled = "true"
+      }
+      # 32 raw bytes from SSM openbao/unseal-key-shared (Secret openbao-seal).
+      seal "static" {
+        current_key_id = "shared-1"
+        current_key    = "file:///openbao/seal/unseal.key"
+      }
