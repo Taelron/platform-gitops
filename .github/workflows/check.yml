@@ -1,0 +1,32 @@
+# Every pull request: each YAML file parses, and none holds a Secret.
+name: check
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  yaml:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Parse every YAML file, refuse a Secret
+        shell: python
+        run: |
+          import pathlib, sys, yaml
+          bad = []
+          for p in sorted(pathlib.Path(".").rglob("*.y*ml")):
+              if ".git" in p.parts or ".github" in p.parts:
+                  continue
+              try:
+                  docs = [d for d in yaml.safe_load_all(p.read_text()) if d]
+              except yaml.YAMLError as e:
+                  bad.append(f"{p}: does not parse: {e}")
+                  continue
+              for d in docs:
+                  if isinstance(d, dict) and d.get("kind") == "Secret":
+                      bad.append(f"{p}: holds a Secret ({d.get('metadata', {}).get('name')})")
+          print("\n".join(bad) or "ok")
+          sys.exit(1 if bad else 0)
