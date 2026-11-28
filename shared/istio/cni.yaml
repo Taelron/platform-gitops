@@ -1,3 +1,0 @@
-# istio-cni 1.30.8, ambient, chained after Cilium (cni.exclusive: false).
-profile: ambient
-image: docker.io/istio/install-cni:1.30.8@sha256:68b717422f9a81ddc27528d105866408ed5f32f9a0f8f64b43214cca1f90d68e

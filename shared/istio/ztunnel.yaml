@@ -1,2 +1,0 @@
-# ztunnel 1.30.8, ambient's node proxy.
-image: docker.io/istio/ztunnel:1.30.8@sha256:c0e474c4761606abb802970a3d2343563edfb190a622f9c765956ac92c5bad12
