@@ -1,0 +1,25 @@
+# Mimir has no authentication of its own (one tenant): only its known
+# clients reach its HTTP API, and only its own pods its gRPC and memberlist
+# ports. Cilium enforces it; the node's kubelet probes stay allowed.
+#   istio-gateways: the internal gateway .201 (host, test and demo Alloy)
+#   alloy:          Alloy in shared
+#   grafana:        Grafana, which reads
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mimir
+  namespace: mimir
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [istio-gateways, alloy, grafana]
+      ports:
+        - {port: 8080, protocol: TCP}
+    - from:
+        - podSelector: {}
