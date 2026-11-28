@@ -1,0 +1,34 @@
+# The internal gateway's HTTPS listener (decision 11): reached on
+# 192.168.20.201:443 by the host and by test and demo (flow 3). Its
+# certificate comes from OpenBao, the internal CA (decision 22); ExternalDNS
+# writes each host's name to BIND.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: gateway-internal
+  namespace: istio-gateways
+spec:
+  secretName: gateway-internal-tls
+  dnsNames:
+    - mimir.shared.int.taelron.com
+    - loki.shared.int.taelron.com
+  issuerRef:
+    kind: ClusterIssuer
+    name: openbao
+---
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: internal
+  namespace: istio-gateways
+spec:
+  selector:
+    istio: gateway-internal
+  servers:
+    - port: {number: 443, name: https, protocol: HTTPS}
+      tls:
+        mode: SIMPLE
+        credentialName: gateway-internal-tls
+      hosts:
+        - mimir.shared.int.taelron.com
+        - loki.shared.int.taelron.com

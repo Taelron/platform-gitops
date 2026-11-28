@@ -18,7 +18,7 @@ spec:
     - repoURL: https://github.com/Taelron/platform-gitops.git
       targetRevision: main
       ref: values
-    # The Garage key (External Secrets) and the NetworkPolicy.
+    # The Garage key (External Secrets), the NetworkPolicy and the route.
     - repoURL: https://github.com/Taelron/platform-gitops.git
       targetRevision: main
       path: shared/loki-secret

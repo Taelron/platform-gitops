@@ -1,0 +1,17 @@
+# Through the internal gateway, Loki takes pushes only: Alloy on the host,
+# test and demo; Grafana queries inside shared.
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: loki
+  namespace: loki
+spec:
+  hosts: [loki.shared.int.taelron.com]
+  gateways: [istio-gateways/internal]
+  http:
+    - match:
+        - uri: {exact: /loki/api/v1/push}
+      route:
+        - destination:
+            host: loki.loki.svc.cluster.local
+            port: {number: 3100}
