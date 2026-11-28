@@ -1,0 +1,11 @@
+# OpenBao's listener has no TLS of its own: its namespace is in Istio's
+# ambient mesh (label istio.io/dataplane-mode: ambient on the namespace), and
+# ztunnel accepts only mTLS into it.
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata:
+  name: default
+  namespace: openbao
+spec:
+  mtls:
+    mode: STRICT

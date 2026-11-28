@@ -1,0 +1,45 @@
+# OpenBao in shared: secrets of the clusters and apps, and the internal CA
+# (decisions 18 and 22). Starts once platform-infra has written its two
+# Secrets; initialised once by platform-infra (next step).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: openbao
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://openbao.github.io/openbao-helm
+      chart: openbao
+      targetRevision: 0.30.8
+      helm:
+        releaseName: openbao
+        valueFiles:
+          - $values/shared/openbao/values.yaml
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: main
+      ref: values
+    # STRICT mTLS into the namespace (Istio ambient).
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: main
+      path: shared/openbao-mesh
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: openbao
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 10m
+    # In Istio's ambient mesh: ztunnel carries its traffic over mTLS.
+    managedNamespaceMetadata:
+      labels:
+        istio.io/dataplane-mode: ambient
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
