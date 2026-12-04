@@ -73,7 +73,13 @@ def main(infra):
     bad += [f"Ansible role {r}: no asset in catalogue.yaml" for r in sorted(roles - listed_roles)]
     bad += [f"catalogue.yaml names role {r}, which does not exist"
             for r in sorted(listed_roles - roles)]
+    rel_flows = {f for r in cat["relations"] for f in r.get("flows", [])} | {int(k) for k in nl.get("flows", {})}
+    bad += [f"nftables flow {f}: no relation in catalogue.yaml" for f in sorted(flows - rel_flows)]
     asset_keys = {x["key"] for x in assets}
+    bad += [f"relation {r['from']} -> {r['to']}: no such asset" for r in cat["relations"]
+            if (r["from"] not in asset_keys and r["from"] != "internet") or r["to"] not in asset_keys]
+    bad += [f"relation {r['from']} -> {r['to']}: type {r['type']} is not routes_to, depends_on or stores_in"
+            for r in cat["relations"] if r["type"] not in ("routes_to", "depends_on", "stores_in")]
     zone_keys = {z["key"] for z in cat["zones"]}
     bad += [f"asset {x['key']}: runs_on {x['runs_on']} is no asset"
             for x in assets if x.get("runs_on") and x["runs_on"] not in asset_keys]
@@ -83,12 +89,14 @@ def main(infra):
     bad += [f"arrow {a['from']} -> {a['to']}: no such box"
             for a in arrows if a["from"] not in keys or a["to"] not in keys]
 
-    for gen, out in (("gen_topology.py", "platform-topology.json"),
-                     ("gen_catalogue.py", "platform-catalogue.json")):
-        generated = subprocess.run([sys.executable, str(HERE / gen)],
-                                   capture_output=True, text=True, check=True).stdout
-        if generated != (HERE / out).read_text():
-            bad.append(f"{out} is stale: run {gen} > {out}")
+    generated = subprocess.run([sys.executable, str(HERE / "gen_topology.py")],
+                               capture_output=True, text=True, check=True).stdout
+    if generated != (HERE / "platform-topology.json").read_text():
+        bad.append("platform-topology.json is stale: run gen_topology.py > platform-topology.json")
+    check = subprocess.run([sys.executable, str(HERE / "gen_catalogue.py"), "--check"],
+                           capture_output=True, text=True)
+    if check.returncode:
+        bad.append(check.stdout.strip())
 
     print("\n".join(bad) or "ok: every application, role and flow is on the map and in the catalogue")
     return 1 if bad else 0
