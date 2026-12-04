@@ -45,7 +45,8 @@ boxes:
     at: [36, 24, 13, 8]
     roles: [bind]
     procs: ['user:named']
-    health: 'clamp_max(sum(namedprocess_namegroup_num_procs{groupname="user:named"}), 1)'
+    # bind_exporter (role alloy) reads BIND's statistics channel.
+    health: 'min(bind_up{host="platform-aws-01"})'
   - key: haproxy
     title: HAProxy :443
     at: [51, 24, 18, 8]
@@ -73,7 +74,8 @@ boxes:
     roles: [postgresql]
     procs: [postgresql]
     addresses: ['192\.168\.10\.11']
-    health: 'clamp_max(sum(namedprocess_namegroup_num_procs{groupname="postgresql"}), 1)'
+    # Alloy's PostgreSQL exporter, through the local socket.
+    health: 'min(pg_up{host="platform-aws-01"})'
   - key: aap
     title: AAP 2.7  .12
     at: [6, 55, 24, 8]
