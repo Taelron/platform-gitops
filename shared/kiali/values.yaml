@@ -1,0 +1,49 @@
+# Kiali v2.35.0 (chart kiali-server 2.35.0) in shared: the mesh's topology
+# from the metrics Istio's ztunnel and istiod send to Mimir (the shared Alloy
+# scrapes them). Image by digest (quay.io, multi-arch index).
+#
+# Sign-in through the platform Keycloak, realm platform, client kiali; its
+# secret is in Secret kiali (oidc-secret, from OpenBao). disable_rbac: Kiali
+# reads the cluster with its own service account, because passing each
+# person's token to the Kubernetes API would need OIDC on shared's API
+# server. So Kiali is read-only for everyone (view_only_mode): changes reach
+# the clusters through Git (decision 15).
+deployment:
+  image_name: quay.io/kiali/kiali
+  image_version: 834e4c55f9495377aa7efdf792f2ea3b6cc1db53afc5837c75845ade99489e8c
+  image_digest: sha256
+  image_pull_policy: IfNotPresent
+  view_only_mode: true
+  resources:
+    requests: {cpu: 10m, memory: 64Mi}
+    limits: {memory: 1Gi}
+
+auth:
+  strategy: openid
+  openid:
+    client_id: kiali
+    issuer_uri: https://keycloak.shared.taelron.com/realms/platform
+    scopes: [openid, profile, email, groups]
+    username_claim: email
+    disable_rbac: true
+
+# Clients (platform-viewers) see the topology, not the pods' logs: the logs
+# tab is hidden (security review of TAE-139). Every account of realm
+# platform is in one of the two platform groups (defaultGroups, PR 38).
+kiali_feature_flags:
+  disabled_features: [logs-tab]
+
+server:
+  web_fqdn: kiali.shared.taelron.com
+  web_schema: https
+  web_port: "443"
+  web_root: /kiali
+
+external_services:
+  prometheus:
+    url: http://mimir.mimir.svc.cluster.local:8080/prometheus
+  # Grafana refuses API calls without a Keycloak session (basic auth off).
+  grafana:
+    enabled: false
+  tracing:
+    enabled: false

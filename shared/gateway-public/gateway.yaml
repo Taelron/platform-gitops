@@ -17,6 +17,8 @@ spec:
     - kargo.shared.taelron.com
     - grafana.shared.taelron.com
     - openbao.shared.taelron.com
+    - hubble.shared.taelron.com
+    - kiali.shared.taelron.com
   issuerRef:
     kind: Issuer
     name: openbao-public
@@ -41,3 +43,5 @@ spec:
         - kargo.shared.taelron.com
         - grafana.shared.taelron.com
         - openbao.shared.taelron.com
+        - hubble.shared.taelron.com
+        - kiali.shared.taelron.com

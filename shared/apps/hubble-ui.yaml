@@ -1,0 +1,35 @@
+# Hubble UI behind the platform Keycloak: oauth2-proxy signs people in and
+# passes them to hubble-ui in kube-system (TAE-139, PO decision of
+# 4 December 2026: flows and topology). Public name hubble.shared.taelron.com.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: hubble-ui
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://oauth2-proxy.github.io/manifests
+      chart: oauth2-proxy
+      targetRevision: 10.7.4
+      helm:
+        releaseName: oauth2-proxy
+        valueFiles:
+          - $values/shared/hubble-ui/values.yaml
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: main
+      ref: values
+    # Its secrets from OpenBao, its route and who may reach it.
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: main
+      path: shared/hubble-ui-extra
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: hubble-ui
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

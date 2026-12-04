@@ -5,6 +5,7 @@
 #                   Alloy); never the public gateway .200 beside it
 #   alloy:          Alloy in shared
 #   grafana:        Grafana, which reads
+#   kiali:          Kiali, which reads the mesh's metrics (TAE-139)
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -23,7 +24,7 @@ spec:
             matchExpressions:
               - key: kubernetes.io/metadata.name
                 operator: In
-                values: [alloy, grafana]
+                values: [alloy, grafana, kiali]
       ports:
         - {port: 8080, protocol: TCP}
     - from:

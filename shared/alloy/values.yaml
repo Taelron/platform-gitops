@@ -89,6 +89,74 @@ alloy:
         scrape_interval = "60s"
       }
 
+      // The mesh and the network, on this node (TAE-139, flows and topology):
+      // ztunnel (port 15020) and istiod (15014) for Kiali's graph, and the
+      // Cilium agent's Hubble metrics (9965: flows, drops, DNS, TCP).
+      discovery.kubernetes "mesh_and_network" {
+        role = "pod"
+        selectors {
+          role  = "pod"
+          field = "spec.nodeName=" + sys.env("NODE_NAME")
+        }
+        namespaces {
+          names = ["istio-system", "kube-system"]
+        }
+      }
+
+      discovery.relabel "mesh_and_network" {
+        targets = discovery.kubernetes.mesh_and_network.targets
+        rule {
+          source_labels = ["__meta_kubernetes_namespace", "__meta_kubernetes_pod_label_app", "__meta_kubernetes_pod_label_k8s_app"]
+          regex         = "istio-system;(ztunnel|istiod);|kube-system;;cilium"
+          action        = "keep"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_app", "__meta_kubernetes_pod_label_k8s_app"]
+          regex         = "ztunnel;"
+          target_label  = "__metrics_path__"
+          replacement   = "/stats/prometheus"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_ip", "__meta_kubernetes_pod_label_app", "__meta_kubernetes_pod_label_k8s_app"]
+          regex         = "(.+);ztunnel;"
+          target_label  = "__address__"
+          replacement   = "$1:15020"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_ip", "__meta_kubernetes_pod_label_app", "__meta_kubernetes_pod_label_k8s_app"]
+          regex         = "(.+);istiod;"
+          target_label  = "__address__"
+          replacement   = "$1:15014"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_ip", "__meta_kubernetes_pod_label_k8s_app"]
+          regex         = "(.+);cilium"
+          target_label  = "__address__"
+          replacement   = "$1:9965"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_app", "__meta_kubernetes_pod_label_k8s_app"]
+          regex         = "(.*);(.*)"
+          target_label  = "job"
+          replacement   = "$1$2"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label  = "namespace"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          target_label  = "pod"
+        }
+      }
+
+      prometheus.scrape "mesh_and_network" {
+        targets         = discovery.relabel.mesh_and_network.output
+        honor_labels    = true
+        forward_to      = [prometheus.remote_write.mimir.receiver]
+        scrape_interval = "60s"
+      }
+
       // kube-state-metrics: what pods request and limit, each object's state
       // (capacity dashboards). Cluster-wide: with more nodes, every Alloy pod
       // would scrape it, so it moves to a single instance then, as the events.
