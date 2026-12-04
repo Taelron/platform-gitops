@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Check that the architecture map (architecture.yaml) covers the platform.
+"""Check that the architecture map (architecture.yaml) and the catalogue
+(catalogue.yaml) cover the platform.
 
     python3 check_architecture.py <path to a platform-infra checkout>
 
@@ -12,7 +13,10 @@ Fails when:
     nft_flows) has no arrow and is not under not_drawn.flows;
   - the map names an application or a role that no longer exists, or an
     arrow joins a box that does not exist;
-  - platform-topology.json is not what gen_topology.py generates.
+  - an application or role has no asset in catalogue.yaml, or an asset
+    runs on an asset or sits in a zone that does not exist;
+  - platform-topology.json or platform-catalogue.json is not what its
+    generator produces.
 
 Run by .github/workflows/check.yml on every pull request and every day.
 """
@@ -57,16 +61,36 @@ def main(infra):
     mapped_flows = {f for a in arrows for f in a.get("flows", [])} | {int(k) for k in nd["flows"]}
     bad += [f"nftables flow {f}: no arrow in architecture.yaml" for f in sorted(flows - mapped_flows)]
 
+    # The catalogue (catalogue.yaml): every application and role is an asset,
+    # every runs_on and zone exists.
+    cat = yaml.safe_load((HERE / "catalogue.yaml").read_text())
+    assets, nl = cat["assets"], cat["not_listed"]
+    listed_apps = {a for x in assets for a in x.get("apps", [])} | set(nl.get("apps", {}))
+    bad += [f"Argo CD application {a}: no asset in catalogue.yaml" for a in sorted(apps - listed_apps)]
+    bad += [f"catalogue.yaml names application {a}, which does not exist"
+            for a in sorted(listed_apps - apps)]
+    listed_roles = {r for x in assets for r in x.get("roles", [])} | set(nl.get("roles", {}))
+    bad += [f"Ansible role {r}: no asset in catalogue.yaml" for r in sorted(roles - listed_roles)]
+    bad += [f"catalogue.yaml names role {r}, which does not exist"
+            for r in sorted(listed_roles - roles)]
+    asset_keys = {x["key"] for x in assets}
+    zone_keys = {z["key"] for z in cat["zones"]}
+    bad += [f"asset {x['key']}: runs_on {x['runs_on']} is no asset"
+            for x in assets if x.get("runs_on") and x["runs_on"] not in asset_keys]
+    bad += [f"asset {x['key']}: zone {x['zone']} is no zone" for x in assets if x["zone"] not in zone_keys]
+
     keys = {b["key"] for b in boxes}
     bad += [f"arrow {a['from']} -> {a['to']}: no such box"
             for a in arrows if a["from"] not in keys or a["to"] not in keys]
 
-    generated = subprocess.run([sys.executable, str(HERE / "gen_topology.py")],
-                               capture_output=True, text=True, check=True).stdout
-    if generated != (HERE / "platform-topology.json").read_text():
-        bad.append("platform-topology.json is stale: run gen_topology.py > platform-topology.json")
+    for gen, out in (("gen_topology.py", "platform-topology.json"),
+                     ("gen_catalogue.py", "platform-catalogue.json")):
+        generated = subprocess.run([sys.executable, str(HERE / gen)],
+                                   capture_output=True, text=True, check=True).stdout
+        if generated != (HERE / out).read_text():
+            bad.append(f"{out} is stale: run {gen} > {out}")
 
-    print("\n".join(bad) or "ok: every application, role and flow is on the map")
+    print("\n".join(bad) or "ok: every application, role and flow is on the map and in the catalogue")
     return 1 if bad else 0
 
 
