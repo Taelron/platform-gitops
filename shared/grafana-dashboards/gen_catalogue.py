@@ -5,7 +5,7 @@
     python3 gen_catalogue.py --check   exits 1 if one of them is stale
 
 Edit catalogue.yaml or this file, not the JSON; Argo CD reads only the JSON
-(kustomization.yaml). check_architecture.py runs the check.
+(kustomization.yaml). check_catalogue.py runs the check.
 
 Three linked levels, all in folder Platform:
   1. platform-catalogue.json, "Platform catalogue": a tile per zone with the
@@ -218,7 +218,40 @@ def catalogue():
     }
     return dashboard("platform-catalogue", "Platform catalogue",
                      "Every asset of the platform, where it runs and its health (catalogue.yaml, TAE-139).",
-                     [zones, assets])
+                     [zones, assets, not_in_catalogue(30)])
+
+
+def not_in_catalogue(y):
+    """What runs but is no asset: shared's namespaces, the host's process
+    groups, private addresses Beyla sees."""
+    nl = CAT["not_listed"]
+    ns = [a["k8s"]["namespace"] for a in ASSETS if a.get("k8s")] + list(nl["namespaces"])
+    procs = [p for a in ASSETS for p in a.get("procs", [])] + nl["procs"]
+    addrs = [x for a in ASSETS for x in a.get("addresses", [])] + nl["addresses"]
+    private = r"10\..*|192\.168\..*|172\.(1[6-9]|2[0-9]|3[01])\..*"
+    parts = [
+        f'count by (name) (label_replace(kube_namespace_created{{cluster="shared", '
+        f'namespace!~"{"|".join(ns)}"}}, "name", "namespace $1", "namespace", "(.*)"))',
+        f'count by (name) (label_replace(namedprocess_namegroup_num_procs{{groupname!~"'
+        f'{q("|".join(procs))}"}}, "name", "host process $1", "groupname", "(.*)"))',
+    ]
+    for side in ("src_address", "dst_address"):
+        parts.append(
+            f'count by (name) (label_replace(rate(beyla_network_flow_bytes_total{{'
+            f'{side}=~"{q(private)}", {side}!~"{q("|".join(addrs))}"}}[5m]) > 0, '
+            f'"name", "address $1", "{side}", "(.*)"))')
+    return {
+        "type": "table", "title": "Not in the catalogue",
+        "description": ("Runs on the platform but is no asset of catalogue.yaml: a namespace of shared, "
+                        "a process group of the host, a private address Beyla sees. Empty when the "
+                        "catalogue is complete."),
+        "datasource": DS, "gridPos": {"h": 6, "w": 24, "x": 0, "y": y},
+        "targets": [{"datasource": DS, "refId": "A", "expr": " or ".join(parts),
+                     "format": "table", "instant": True, "range": False}],
+        "transformations": [{"id": "organize", "options": {
+            "excludeByName": {"Time": True, "Value": True}, "renameByName": {"name": "not in the catalogue"}}}],
+        "options": {"showHeader": True, "cellHeight": "sm"},
+    }
 
 
 # --- Level 2: a map per zone ------------------------------------------------
