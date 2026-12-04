@@ -28,6 +28,9 @@ server:
     - name: seal
       mountPath: /openbao/seal
       readOnly: true
+  # The StatefulSet updates on delete only: this annotation shows which pod
+  # still runs an older configuration (delete it once to apply).
+  configAnnotation: true
   standalone:
     enabled: true
     config: |
@@ -38,6 +41,21 @@ server:
         # The namespace is in Istio's ambient mesh with STRICT mTLS
         # (shared/apps/openbao.yaml, shared/openbao-mesh): ztunnel encrypts.
         tls_disable     = 1
+        # Root token generation and rekey need a token here (OpenBao's
+        # default since 2.5.3), stated so the next listener reads as the
+        # only exception.
+        disable_unauthed_generate_root_endpoints = true
+        disable_unauthed_rekey_endpoints         = true
+      }
+      # Inside the pod only: the one place a root token can be generated
+      # from the recovery key in SSM (PO decision of 4 December 2026, TAE-139:
+      # no standing root token). Reached through kubectl exec from the host
+      # (platform-infra, playbooks/openbao_init.yml); not through the Service,
+      # the mesh or the public name, which all reach port 8200.
+      listener "tcp" {
+        address     = "127.0.0.1:8210"
+        tls_disable = 1
+        disable_unauthed_generate_root_endpoints = false
       }
       # Connection from BAO_PG_CONNECTION_URL; OpenBao creates its tables.
       storage "postgresql" {
