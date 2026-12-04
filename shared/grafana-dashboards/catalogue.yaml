@@ -5,7 +5,7 @@
 #
 # Every Argo CD application in shared/apps/ and every Ansible role of
 # platform-infra is an asset here, or named under not_listed with a reason:
-# check_architecture.py fails a pull request otherwise.
+# check_catalogue.py fails a pull request otherwise.
 #
 # Fields:
 #   type      zone, host, vm, cluster, service, aws
@@ -18,6 +18,12 @@
 #   planned   true for an asset not built yet
 #   link      its own UI or Grafana dashboard
 #   addresses PromQL regexes of the addresses Beyla sees for it (traffic)
+#   procs     the host's process groups that are this asset (Alloy's process
+#             exporter, namedprocess)
+#
+# The panel "Not on the map" of the catalogue lists what runs but is no
+# asset: a namespace of shared (k8s), a process group of the host (procs), a
+# private address Beyla sees (addresses), each not under not_listed.
 #
 # relations: from, to (an asset key, or internet), type, and the nftables
 # flows they stand for (Platform Design Decisions numbering). Every nftables
@@ -68,6 +74,7 @@ assets:
     type: service
     layer: edge
     zone: host
+    procs: ['user:haproxy']
     runs_on: host
     roles: [haproxy]
     health: 'min(haproxy_backend_status{state="UP", proxy!~"be_test|be_demo|be_unknown"})'
@@ -76,6 +83,7 @@ assets:
     type: service
     layer: network
     zone: host
+    procs: ['user:named']
     runs_on: host
     roles: [bind]
     health: 'min(bind_up{host="platform-aws-01"})'
@@ -85,6 +93,7 @@ assets:
     type: service
     layer: observability
     zone: host
+    procs: ['user:alloy']
     runs_on: host
     roles: [alloy]
     health: 'min(up{job="integrations/unix", host="platform-aws-01"})'
@@ -93,6 +102,7 @@ assets:
     type: service
     layer: compute
     zone: host
+    procs: ['vm:.*', 'user:dnsmasq', 'user:caplv']
     runs_on: host
     roles: [kvm]
     health: 'clamp_max(count(namedprocess_namegroup_num_procs{groupname=~"vm:.*"}), 1)'
@@ -103,6 +113,7 @@ assets:
     type: service
     layer: data
     zone: mgmt
+    procs: [postgresql]
     addresses: ['192\.168\.10\.11']
     runs_on: host
     roles: [postgresql]
@@ -113,6 +124,7 @@ assets:
     type: service
     layer: data
     zone: mgmt
+    procs: [garage]
     addresses: ['192\.168\.10\.14']
     runs_on: host
     roles: [garage]
@@ -122,6 +134,7 @@ assets:
     type: service
     layer: delivery
     zone: mgmt
+    procs: ['user:aap']
     addresses: ['192\.168\.10\.12']
     runs_on: host
     roles: [aap]
@@ -132,7 +145,8 @@ assets:
     type: cluster
     layer: compute
     zone: mgmt
-    addresses: ['10\.42\..*']
+    procs: [k3s]
+    addresses: ['10\.4[23]\..*']
     runs_on: host
     roles: [k3s_rancher]
     health: 'clamp_max(sum(namedprocess_namegroup_num_procs{groupname="k3s"}), 1)'
@@ -184,7 +198,7 @@ assets:
     zone: shared
     runs_on: shared
     apps: [cilium, cilium-lb]
-    k8s: {namespace: kube-system, workloads: 'cilium|cilium-operator'}
+    k8s: {namespace: 'kube-system|cilium-secrets', workloads: 'cilium|cilium-operator'}
   - key: istio
     title: Istio ambient
     type: service
@@ -261,7 +275,7 @@ assets:
     zone: shared
     runs_on: shared
     apps: [kargo]
-    k8s: {namespace: kargo, workloads: '.*'}
+    k8s: {namespace: 'kargo|kargo-shared-resources|kargo-system-resources', workloads: '.*'}
     link: https://kargo.shared.taelron.com
   - key: argo_rollouts
     title: Argo Rollouts
@@ -277,7 +291,7 @@ assets:
     layer: delivery
     zone: shared
     runs_on: shared
-    k8s: {namespace: 'cattle-system|cattle-fleet-system', workloads: '.*'}
+    k8s: {namespace: 'cattle-system|cattle-fleet-system|cattle-impersonation-system', workloads: '.*'}
   - key: local_path
     title: local-path storage
     type: service
@@ -427,3 +441,19 @@ not_listed:
     19: node DHCP on its bridge
     20: node time from the host
     21: nodes to the internet
+  namespaces:
+    default: Kubernetes' own
+    kube-public: Kubernetes' own
+    kube-node-lease: Kubernetes' own
+  procs:
+    - 'user:root'
+    - 'user:ec2-user'
+    - 'user:[0-9]+'
+    - 'user:(chrony|dbus|polkitd|rpc|nobody|systemd-.*)'
+  # Addresses Beyla sees that are not services: the host's own and AWS's.
+  addresses:
+    - '169\.254\..*'
+    - '10\.20\.0\.2'
+    - '192\.168\.10\.1'
+    - '192\.168\.(20|30|40)\.1'
+    - '10\.20\.1\.[0-9]+'
