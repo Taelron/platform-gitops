@@ -21,6 +21,13 @@ configs:
     server.insecure: true
   cm:
     url: https://argocd.shared.taelron.com
+    # The local admin is off: with it on, its password alone would sign in
+    # through the public name, without MFA. It stays the break-glass for when
+    # Keycloak is down (decision 5; password in OpenBao break-glass/argocd):
+    # a pull request sets this to "true", Argo CD applies it to itself, and
+    # the admin signs in through kubectl port-forward from the host. Another
+    # pull request turns it off again. A hand edit is undone by self-heal.
+    admin.enabled: "false"
     # Sign-in through the platform Keycloak, realm platform (decision 5).
     # The client secret is in Secret argocd-oidc-keycloak (shared/argocd-extra),
     # from OpenBao keycloak/clients/argocd.
@@ -33,8 +40,8 @@ configs:
   rbac:
     # Read-only for people (decision 15, GitOps baseline), admins and
     # viewers alike: changes reach the clusters through Git and Kargo only.
-    # A user in neither group gets nothing. The local admin is the
-    # break-glass account (decision 5), for when Keycloak is down.
+    # A user in neither group gets nothing. The local admin (off, see
+    # admin.enabled above) keeps its built-in role:admin.
     policy.default: ""
     policy.csv: |
       g, platform-admins, role:readonly
