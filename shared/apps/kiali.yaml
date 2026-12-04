@@ -1,0 +1,35 @@
+# Kiali in shared: the topology of the workloads in Istio's ambient mesh,
+# behind the platform Keycloak (TAE-139, PO decision of 4 December 2026).
+# Public name kiali.shared.taelron.com.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kiali
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://kiali.org/helm-charts
+      chart: kiali-server
+      targetRevision: 2.35.0
+      helm:
+        releaseName: kiali
+        valueFiles:
+          - $values/shared/kiali/values.yaml
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: main
+      ref: values
+    # Its OIDC secret from OpenBao, its route and who may reach it.
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: main
+      path: shared/kiali-extra
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kiali
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
