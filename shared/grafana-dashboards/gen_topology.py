@@ -14,7 +14,9 @@ services listen). Host-to-host traffic over lo is not seen.
 import json
 
 DS = {"type": "prometheus", "uid": "mimir"}
-RATE = "rate(beyla_network_flow_bytes_total[$__rate_interval])"
+# A fixed 5-minute window: Alloy scrapes every 60 s, so a shorter one (as
+# $__rate_interval can be) holds a single sample and rate() returns nothing.
+RATE = "rate(beyla_network_flow_bytes_total[5m])"
 
 # Address -> title, first match wins (PromQL regexes, anchored by label_replace).
 NAMES = [
