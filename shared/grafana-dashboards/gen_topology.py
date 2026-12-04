@@ -72,12 +72,21 @@ def zoned(expr, src_label, title_label="title"):
 
 
 def node_graph(title, desc, src, dst, namer, x, y, w=24, h=16):
-    # Edges: source, target and bytes/s; the row index gives each edge its id.
-    edges = f"sum by ({src}, {dst}) ({RATE})"
-    # Nodes: every address (or zone) seen as a source or a destination.
+    # Edges: Grafana's node graph finds them by a field *named* source (a
+    # transformation's rename only changes the display name), so the query
+    # itself names source, target and id.
+    # A flow without a zone (an address outside every CIDR) gets "outside".
+    edges = (
+        'label_join(sum by (source, target) ('
+        'label_replace(label_replace('
+        'label_replace(label_replace(%s, "source", "$1", "%s", "(.*)"), "target", "$1", "%s", "(.*)"), '
+        '"source", "outside", "source", ""), "target", "outside", "target", "")'
+        '), "id", "->", "source", "target")' % (RATE, src, dst)
+    )
     by_src = 'label_replace(sum by (%s) (%s), "id", "$1", "%s", "(.*)")' % (src, RATE, src)
     by_dst = 'label_replace(sum by (%s) (%s), "id", "$1", "%s", "(.*)")' % (dst, RATE, dst)
-    nodes = "sum by (id, title) (%s or %s)" % (namer(by_src, "id"), namer(by_dst, "id"))
+    nodes = 'sum by (id, title) (label_replace(%s or %s, "id", "outside", "id", ""))' % (
+        namer(by_src, "id"), namer(by_dst, "id"))
     return {
         "type": "nodeGraph",
         "title": title,
@@ -90,15 +99,12 @@ def node_graph(title, desc, src, dst, namer, x, y, w=24, h=16):
             {"datasource": DS, "refId": "edges", "expr": edges, "format": "table",
              "instant": True, "range": False},
         ],
+        # Only the value is renamed (mainstat); the graph needs no rename.
         "transformations": [
-            {"id": "organize", "filter": {"id": "byRefId", "options": "nodes"},
-             "options": {"excludeByName": {"Time": True},
-                         "renameByName": {"Value": "mainstat"}}},
-            {"id": "calculateField", "filter": {"id": "byRefId", "options": "edges"},
-             "options": {"mode": "index", "alias": "id", "replaceFields": False}},
-            {"id": "organize", "filter": {"id": "byRefId", "options": "edges"},
-             "options": {"excludeByName": {"Time": True},
-                         "renameByName": {src: "source", dst: "target", "Value": "mainstat"}}},
+            {"id": "organize", "options": {
+                "excludeByName": {"Time": True},
+                "renameByName": {"Value": "mainstat", "Value #nodes": "mainstat",
+                                 "Value #edges": "mainstat"}}},
         ],
         "fieldConfig": {"defaults": {"unit": "Bps", "decimals": 0}, "overrides": []},
         "options": {"nodes": {"mainStatUnit": "Bps"}, "edges": {"mainStatUnit": "Bps"}},
