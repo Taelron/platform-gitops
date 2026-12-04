@@ -225,6 +225,38 @@ data:
         webOrigins: [https://rancher.mgmt.taelron.com]
         defaultClientScopes: [basic, profile, email, roles, web-origins, acr, groups]
 
+      # Hubble UI has no login: oauth2-proxy signs people in with this client
+      # (namespace hubble-ui), then passes them to the UI.
+      - clientId: hubble
+        name: Hubble UI
+        protocol: openid-connect
+        publicClient: false
+        secret: $(env:HUBBLE_CLIENT_SECRET)
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: false
+        rootUrl: https://hubble.shared.taelron.com
+        redirectUris: [https://hubble.shared.taelron.com/oauth2/callback]
+        webOrigins: [https://hubble.shared.taelron.com]
+        attributes:
+          pkce.code.challenge.method: S256
+          post.logout.redirect.uris: https://hubble.shared.taelron.com/*
+        defaultClientScopes: [basic, profile, email, roles, web-origins, acr, groups]
+
+      # Kiali signs in with its own OIDC support; its web root is /kiali.
+      - clientId: kiali
+        name: Kiali
+        protocol: openid-connect
+        publicClient: false
+        secret: $(env:KIALI_CLIENT_SECRET)
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: false
+        rootUrl: https://kiali.shared.taelron.com
+        redirectUris: [https://kiali.shared.taelron.com/kiali, https://kiali.shared.taelron.com/kiali/*]
+        webOrigins: [https://kiali.shared.taelron.com]
+        attributes:
+          post.logout.redirect.uris: https://kiali.shared.taelron.com/*
+        defaultClientScopes: [basic, profile, email, roles, web-origins, acr, groups]
+
       # AAP's gateway completes at /api/gateway/social/complete/<authenticator>/;
       # the authenticator's name is set in pull request 6.
       - clientId: aap
