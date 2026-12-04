@@ -27,6 +27,12 @@ auth:
     username_claim: email
     disable_rbac: true
 
+# Clients (platform-viewers) see the topology, not the pods' logs: the logs
+# tab is hidden (security review of TAE-139). Every account of realm
+# platform is in one of the two platform groups (defaultGroups, PR 38).
+kiali_feature_flags:
+  disabled_features: [logs-tab]
+
 server:
   web_fqdn: kiali.shared.taelron.com
   web_schema: https
