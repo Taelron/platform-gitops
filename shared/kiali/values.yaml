@@ -42,6 +42,9 @@ server:
 external_services:
   prometheus:
     url: http://mimir.mimir.svc.cluster.local:8080/prometheus
+    # Mimir answers /ready, not Prometheus's /-/healthy: without this Kiali
+    # marks it unreachable and disables it (measured: 404).
+    health_check_url: http://mimir.mimir.svc.cluster.local:8080/ready
   # Grafana refuses API calls without a Keycloak session (basic auth off).
   grafana:
     enabled: false
