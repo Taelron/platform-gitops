@@ -87,10 +87,10 @@ datasources:
         url: http://loki.loki.svc.cluster.local:3100
         access: proxy
 
-# Dashboards as code (TAE-139, capacity): ours in folder Platform, from
-# ConfigMap grafana-dashboards-platform (shared/grafana-dashboards); the
-# community's in folder Community, from grafana.com at pinned revisions,
-# fetched at each start by an init container.
+# Dashboards as code (TAE-139, capacity), all from JSON files in Git
+# (shared/grafana-dashboards): ours in folder Platform, the community's at
+# pinned grafana.com revisions in folder Community. Nothing is downloaded at
+# start.
 dashboardProviders:
   dashboardproviders.yaml:
     apiVersion: 1
@@ -112,33 +112,7 @@ dashboardProviders:
 
 dashboardsConfigMaps:
   platform: grafana-dashboards-platform
-
-dashboards:
-  community:
-    node-exporter-full:
-      gnetId: 1860
-      revision: 46
-      datasource: Mimir
-    k8s-views-global:
-      gnetId: 15757
-      revision: 46
-      datasource: Mimir
-    k8s-views-namespaces:
-      gnetId: 15758
-      revision: 47
-      datasource: Mimir
-    k8s-views-nodes:
-      gnetId: 15759
-      revision: 40
-      datasource: Mimir
-    k8s-views-pods:
-      gnetId: 15760
-      revision: 42
-      datasource: Mimir
-
-downloadDashboardsImage:
-  tag: 8.23.0
-  sha: 3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
+  community: grafana-dashboards-community
 
 testFramework:
   enabled: false
