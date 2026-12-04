@@ -89,7 +89,8 @@ datasources:
 
 # Dashboards as code (TAE-139, capacity), all from JSON files in Git
 # (shared/grafana-dashboards): ours in folder Platform, the community's at
-# pinned grafana.com revisions in folder Community. Nothing is downloaded at
+# pinned grafana.com revisions in folder Community, Hubble's in folder
+# Network. Nothing is downloaded at
 # start.
 dashboardProviders:
   dashboardproviders.yaml:
@@ -109,10 +110,18 @@ dashboardProviders:
         editable: false
         options:
           path: /var/lib/grafana/dashboards/community
+      - name: network
+        folder: Network
+        type: file
+        disableDeletion: true
+        editable: false
+        options:
+          path: /var/lib/grafana/dashboards/network
 
 dashboardsConfigMaps:
   platform: grafana-dashboards-platform
   community: grafana-dashboards-community
+  network: grafana-dashboards-network
 
 testFramework:
   enabled: false

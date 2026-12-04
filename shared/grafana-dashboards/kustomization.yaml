@@ -9,6 +9,11 @@
 #              Global 15757 rev 46, Namespaces 15758 rev 47, Nodes 15759
 #              rev 40, Pods 15760 rev 42. To update one, download the new
 #              revision over that same file.
+#   network:   Hubble's dashboards, from Cilium's repository at v1.20.4 (the
+#              version in shared), install/kubernetes/cilium/files/hubble/
+#              dashboards: Hubble Metrics and Monitoring, Network Overview
+#              (Namespace), DNS Overview (Namespace). Their own ConfigMap: the
+#              community one is near the 1 MiB limit.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: grafana
@@ -23,5 +28,10 @@ configMapGenerator:
       - community/k8s-views-namespaces.json
       - community/k8s-views-nodes.json
       - community/k8s-views-pods.json
+  - name: grafana-dashboards-network
+    files:
+      - network/hubble-dashboard.json
+      - network/hubble-network-overview-namespace.json
+      - network/hubble-dns-namespace.json
 generatorOptions:
   disableNameSuffixHash: true
