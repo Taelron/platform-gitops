@@ -9,8 +9,9 @@ image:
 
 replicas: 1
 
-# Local admin, from OpenBao through External Secrets: for the API only, the
-# login form is off (people sign in through Keycloak).
+# Local admin, from OpenBao through External Secrets: Grafana needs one, but
+# it cannot sign in (login form and basic auth off); people sign in through
+# Keycloak.
 admin:
   existingSecret: grafana-admin
   userKey: admin-user
@@ -42,6 +43,11 @@ grafana.ini:
     disable_login_form: true
     oauth_auto_login: true
     signout_redirect_url: https://keycloak.shared.taelron.com/realms/platform/protocol/openid-connect/logout?client_id=grafana&post_logout_redirect_uri=https%3A%2F%2Fgrafana.shared.taelron.com%2Flogin
+  # No basic auth on the API either: the local admin's password would
+  # otherwise sign in from the internet without MFA. Data sources and
+  # settings come from files; automation, if any, uses service account tokens.
+  auth.basic:
+    enabled: false
   auth.generic_oauth:
     enabled: true
     name: Keycloak
