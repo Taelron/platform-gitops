@@ -33,6 +33,12 @@ data:
     duplicateEmailsAllowed: false
     bruteForceProtected: true
     browserFlow: platform browser
+    # Offline sessions (only Kargo's UI asks for one) last no longer than an
+    # ordinary sign-in: 30 minutes idle, 10 hours at most. Keycloak's default
+    # is 30 days idle and no maximum, for a token held in a browser.
+    offlineSessionIdleTimeout: 1800
+    offlineSessionMaxLifespanEnabled: true
+    offlineSessionMaxLifespan: 36000
 
     groups:
       - name: platform-admins
