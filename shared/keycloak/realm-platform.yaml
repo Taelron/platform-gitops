@@ -1,0 +1,231 @@
+# Realm `platform` of the platform Keycloak (decision 5), as code: applied by
+# keycloak-config-cli after every sync (realm-job.yaml). Client secrets are
+# never here: the Job substitutes $(env:...) from Secret keycloak-clients
+# (externalsecrets.yaml), which External Secrets reads from OpenBao.
+#
+# Sign-in:
+#   - Gaetan, and any other Platform Admin, through IAM Identity Center over
+#     SAML (identity provider `aws`). Identity Center requires MFA at every
+#     sign-in, so Keycloak does not ask again (PO decision of 28 November
+#     2026). Only users assigned to the Identity Center application can come
+#     in; each joins group platform-admins.
+#   - Client accounts are local Keycloak accounts, created by hand in group
+#     platform-viewers (read-only, decision 4). Password then OTP, which the
+#     account sets up at its first sign-in.
+#
+# Clients: one per platform UI. Each application maps group platform-admins
+# to its admin role and platform-viewers to read-only (pull requests 5, 6).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: realm-platform
+  namespace: keycloak
+data:
+  platform.yaml: |
+    realm: platform
+    enabled: true
+    displayName: Taelron Platform
+    sslRequired: external
+    registrationAllowed: false
+    resetPasswordAllowed: false
+    rememberMe: false
+    loginWithEmailAllowed: true
+    duplicateEmailsAllowed: false
+    bruteForceProtected: true
+    browserFlow: platform browser
+
+    groups:
+      - name: platform-admins
+      - name: platform-viewers
+
+    # A `groups` claim (group names, no path) in every client's tokens.
+    clientScopes:
+      - name: groups
+        description: Group names in the groups claim
+        protocol: openid-connect
+        attributes:
+          include.in.token.scope: "true"
+          display.on.consent.screen: "false"
+        protocolMappers:
+          - name: groups
+            protocol: openid-connect
+            protocolMapper: oidc-group-membership-mapper
+            config:
+              claim.name: groups
+              full.path: "false"
+              id.token.claim: "true"
+              access.token.claim: "true"
+              userinfo.token.claim: "true"
+              introspection.token.claim: "true"
+
+    # Local accounts: password, then OTP, always. A user without OTP sets it
+    # up at that step. Brokered users never reach this form: they come back
+    # from Identity Center through the first broker login flow.
+    authenticationFlows:
+      - alias: platform browser
+        description: Cookie, identity provider redirector, or password and OTP
+        providerId: basic-flow
+        topLevel: true
+        builtIn: false
+        authenticationExecutions:
+          - authenticator: auth-cookie
+            requirement: ALTERNATIVE
+            priority: 10
+            authenticatorFlow: false
+            userSetupAllowed: false
+          - authenticator: identity-provider-redirector
+            requirement: ALTERNATIVE
+            priority: 20
+            authenticatorFlow: false
+            userSetupAllowed: false
+          - flowAlias: platform browser forms
+            requirement: ALTERNATIVE
+            priority: 30
+            authenticatorFlow: true
+            userSetupAllowed: false
+      - alias: platform browser forms
+        description: Password, then OTP
+        providerId: basic-flow
+        topLevel: false
+        builtIn: false
+        authenticationExecutions:
+          - authenticator: auth-username-password-form
+            requirement: REQUIRED
+            priority: 10
+            authenticatorFlow: false
+            userSetupAllowed: false
+          - authenticator: auth-otp-form
+            requirement: REQUIRED
+            priority: 20
+            authenticatorFlow: false
+            userSetupAllowed: true
+
+    # IAM Identity Center, application "Taelron Platform Keycloak" (Frankfurt).
+    # Its metadata is public; Keycloak reads the signing keys from it.
+    identityProviders:
+      - alias: aws
+        displayName: AWS IAM Identity Center
+        providerId: saml
+        enabled: true
+        trustEmail: true
+        storeToken: false
+        firstBrokerLoginFlowAlias: first broker login
+        config:
+          syncMode: FORCE
+          entityId: https://keycloak.shared.taelron.com/realms/platform
+          idpEntityId: https://portal.sso.eu-central-1.amazonaws.com/saml/assertion/MzEwNjY2ODg4MzUxX2lucy02OTg3ZjIwMDJkZTc0Yzg3
+          singleSignOnServiceUrl: https://portal.sso.eu-central-1.amazonaws.com/saml/assertion/MzEwNjY2ODg4MzUxX2lucy02OTg3ZjIwMDJkZTc0Yzg3
+          singleLogoutServiceUrl: https://portal.sso.eu-central-1.amazonaws.com/saml/logout/MzEwNjY2ODg4MzUxX2lucy02OTg3ZjIwMDJkZTc0Yzg3
+          metadataDescriptorUrl: https://portal.sso.eu-central-1.amazonaws.com/saml/metadata/MzEwNjY2ODg4MzUxX2lucy02OTg3ZjIwMDJkZTc0Yzg3
+          useMetadataDescriptorUrl: "true"
+          nameIDPolicyFormat: urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress
+          principalType: SUBJECT
+          postBindingAuthnRequest: "true"
+          postBindingResponse: "true"
+          postBindingLogout: "true"
+          validateSignature: "true"
+          wantAuthnRequestsSigned: "false"
+          wantAssertionsSigned: "false"
+          wantAssertionsEncrypted: "false"
+          allowCreate: "true"
+
+    identityProviderMappers:
+      - name: email
+        identityProviderAlias: aws
+        identityProviderMapper: saml-user-attribute-idp-mapper
+        config: {syncMode: INHERIT, attribute.name: email, user.attribute: email}
+      - name: firstName
+        identityProviderAlias: aws
+        identityProviderMapper: saml-user-attribute-idp-mapper
+        config: {syncMode: INHERIT, attribute.name: firstName, user.attribute: firstName}
+      - name: lastName
+        identityProviderAlias: aws
+        identityProviderMapper: saml-user-attribute-idp-mapper
+        config: {syncMode: INHERIT, attribute.name: lastName, user.attribute: lastName}
+      - name: platform-admins
+        identityProviderAlias: aws
+        identityProviderMapper: oidc-hardcoded-group-idp-mapper
+        config: {syncMode: INHERIT, group: /platform-admins}
+
+    clients:
+      - clientId: argocd
+        name: Argo CD
+        protocol: openid-connect
+        publicClient: false
+        secret: $(env:ARGOCD_CLIENT_SECRET)
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: false
+        rootUrl: https://argocd.shared.taelron.com
+        redirectUris: [https://argocd.shared.taelron.com/auth/callback]
+        webOrigins: [https://argocd.shared.taelron.com]
+        attributes:
+          post.logout.redirect.uris: https://argocd.shared.taelron.com/*
+        defaultClientScopes: [basic, profile, email, roles, web-origins, acr, groups]
+
+      # Kargo signs in with PKCE as a public client, without a secret
+      # (Kargo 1.12, OpenID Connect guide). UI only: no CLI callback.
+      - clientId: kargo
+        name: Kargo
+        protocol: openid-connect
+        publicClient: true
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: false
+        rootUrl: https://kargo.shared.taelron.com
+        redirectUris: [https://kargo.shared.taelron.com/login]
+        webOrigins: [https://kargo.shared.taelron.com]
+        attributes:
+          pkce.code.challenge.method: S256
+          post.logout.redirect.uris: https://kargo.shared.taelron.com/*
+        defaultClientScopes: [basic, profile, email, roles, web-origins, acr, groups]
+
+      - clientId: grafana
+        name: Grafana
+        protocol: openid-connect
+        publicClient: false
+        secret: $(env:GRAFANA_CLIENT_SECRET)
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: false
+        rootUrl: https://grafana.shared.taelron.com
+        redirectUris: [https://grafana.shared.taelron.com/login/generic_oauth]
+        webOrigins: [https://grafana.shared.taelron.com]
+        attributes:
+          post.logout.redirect.uris: https://grafana.shared.taelron.com/*
+        defaultClientScopes: [basic, profile, email, roles, web-origins, acr, groups]
+
+      - clientId: openbao
+        name: OpenBao
+        protocol: openid-connect
+        publicClient: false
+        secret: $(env:OPENBAO_CLIENT_SECRET)
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: false
+        rootUrl: https://openbao.shared.taelron.com
+        redirectUris: [https://openbao.shared.taelron.com/ui/vault/auth/oidc/oidc/callback]
+        webOrigins: [https://openbao.shared.taelron.com]
+        defaultClientScopes: [basic, profile, email, roles, web-origins, acr, groups]
+
+      - clientId: rancher
+        name: Rancher
+        protocol: openid-connect
+        publicClient: false
+        secret: $(env:RANCHER_CLIENT_SECRET)
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: false
+        rootUrl: https://rancher.mgmt.taelron.com
+        redirectUris: [https://rancher.mgmt.taelron.com/verify-auth]
+        webOrigins: [https://rancher.mgmt.taelron.com]
+        defaultClientScopes: [basic, profile, email, roles, web-origins, acr, groups]
+
+      # AAP's gateway completes at /api/gateway/social/complete/<authenticator>/;
+      # the authenticator's name is set in pull request 6.
+      - clientId: aap
+        name: Ansible Automation Platform
+        protocol: openid-connect
+        publicClient: false
+        secret: $(env:AAP_CLIENT_SECRET)
+        standardFlowEnabled: true
+        directAccessGrantsEnabled: false
+        rootUrl: https://aap.shared.taelron.com
+        redirectUris: [https://aap.shared.taelron.com/api/gateway/social/complete/*]
+        webOrigins: [https://aap.shared.taelron.com]
+        defaultClientScopes: [basic, profile, email, roles, web-origins, acr, groups]
