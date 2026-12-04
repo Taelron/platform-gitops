@@ -37,10 +37,11 @@ for num, zone in (("20", "shared"), ("30", "test"), ("40", "demo")):
         (rf"192\.168\.{num}\.(.*)", f"{zone} node .$1"),
     ]
 NAMES += [
-    (r"10\.42\.0\.1", "mgmt pods' gateway"),
-    (r"10\.42\.(.*)", "mgmt pod $1"),
+    (r"10\.42\.(.*)", "mgmt pods"),
     (r"10\.43\.0\.1", "k3s API (service)"),
-    (r"10\.43\.(.*)", "mgmt service $1"),
+    (r"10\.43\.(.*)", "k3s services"),
+    (r"10\.20\.0\.2", "AWS resolver"),
+    (r"169\.254\.(.*)", "instance metadata"),
 ]
 
 ZONES = [
@@ -53,9 +54,14 @@ ZONES = [
 ]
 
 
-def titled(expr, src_label, title_label="title"):
-    """Wrap expr with label_replace calls giving title_label from src_label."""
-    out = f'label_replace({expr}, "{title_label}", "$1", "{src_label}", "(.*)")'
+def titled(expr, src_label, title_label="title", default=None):
+    """Wrap expr with label_replace calls giving title_label from src_label.
+
+    An address no rule names gets default, or keeps its own value."""
+    if default:
+        out = f'label_replace({expr}, "{title_label}", "{default}", "{src_label}", ".*")'
+    else:
+        out = f'label_replace({expr}, "{title_label}", "$1", "{src_label}", "(.*)")'
     for regex, title in reversed(NAMES):
         out = f'label_replace({out}, "{title_label}", "{title}", "{src_label}", "{pq(regex)}")'
     return out
@@ -108,9 +114,28 @@ def node_graph(title, desc, src, dst, namer, x, y, w=24, h=16):
                 "renameByName": {"Value": "mainstat", "Value #nodes": "mainstat",
                                  "Value #edges": "mainstat"}}},
         ],
-        "fieldConfig": {"defaults": {"unit": "Bps", "decimals": 0}, "overrides": []},
+        "fieldConfig": {"defaults": {"unit": "Bps", "decimals": 0}, "overrides": [
+            {"matcher": {"id": "byName", "options": "mainstat"},
+             "properties": [{"id": "unit", "value": "Bps"}, {"id": "decimals", "value": 0},
+                            {"id": "displayName", "value": "bytes/s"}]}]},
         "options": {"nodes": {"mainStatUnit": "Bps"}, "edges": {"mainStatUnit": "Bps"}},
     }
+
+
+def services_graph(title, desc, x, y, w=24, h=18):
+    """Node graph by name: every address a rule names joins its name's node,
+    every other address joins "internet"; flows under 1 B/s are left out."""
+    pairs = f"sum by (src_address, dst_address) ({RATE})"
+    named = titled(titled(pairs, "src_address", "source", "internet"), "dst_address", "target", "internet")
+    edges = f'label_join(sum by (source, target) ({named}) > 1, "id", "->", "source", "target")'
+    by_src = titled(f"sum by (src_address) ({RATE})", "src_address", "id", "internet")
+    by_dst = titled(f"sum by (dst_address) ({RATE})", "dst_address", "id", "internet")
+    nodes = (f'label_replace((sum by (id) ({by_src}) or sum by (id) ({by_dst})) > 1, '
+             f'"title", "$1", "id", "(.*)")')
+    panel = node_graph(title, desc, "src_address", "dst_address", titled, x, y, w, h)
+    panel["targets"][0]["expr"] = nodes
+    panel["targets"][1]["expr"] = edges
+    return panel
 
 
 def table(title, x, y, w=24, h=12):
@@ -141,10 +166,11 @@ def table(title, x, y, w=24, h=12):
 panels = [
     node_graph("Zones", "Bytes/s between the platform's zones (Platform Design Decisions, Zones).",
                "src_cidr", "dst_cidr", zoned, 0, 0, h=12),
-    node_graph("Addresses",
-               "Bytes/s between addresses on the host's VM taps, VPC NIC and mgmt pods' bridge, "
-               "named from the Zones table. Host-to-host traffic (over lo) is not seen.",
-               "src_address", "dst_address", titled, 0, 12, h=18),
+    services_graph("Services",
+                   "Bytes/s between the platform's services, named from Platform Design Decisions "
+                   "(Zones, Where services listen); every public address is one node, internet. "
+                   "Flows under 1 B/s are left out; the table below has every address. "
+                   "Host-to-host traffic (over lo) is not seen.", 0, 12),
     table("Flows", 0, 30),
 ]
 for i, p in enumerate(panels, start=1):
