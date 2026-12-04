@@ -126,8 +126,8 @@ spec:
           - rke2-traefik-crd
     # Cilium alongside Istio: Cilium does not own the CNI configuration alone,
     # and its socket load balancing stays in the host namespace, so Istio's
-    # redirection in the pods keeps working. Hubble with its relay; the UI
-    # comes in M6 behind the platform Keycloak.
+    # redirection in the pods keeps working. Hubble with its relay, its UI
+    # (behind the platform Keycloak) and its metrics (4 December 2026).
     - path: /var/lib/rancher/rke2/server/manifests/rke2-cilium-config.yaml
       owner: root:root
       permissions: "0600"
@@ -156,7 +156,14 @@ spec:
               relay:
                 enabled: true
               ui:
-                enabled: false
+                enabled: true
+              metrics:
+                enabled:
+                  - dns
+                  - tcp
+                  - icmp
+                  - drop:sourceContext=namespace;destinationContext=namespace
+                  - flow:sourceContext=workload-name|reserved-identity;destinationContext=workload-name|reserved-identity;labelsContext=source_namespace,destination_namespace
     # NetworkManager on Leap Micro leaves Cilium's interfaces alone.
     - path: /etc/NetworkManager/conf.d/rke2-cilium.conf
       owner: root:root
