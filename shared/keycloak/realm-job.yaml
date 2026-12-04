@@ -1,0 +1,71 @@
+# Applies the realm files (realm-platform.yaml) to Keycloak after every sync
+# of this application, with keycloak-config-cli 6.6.0, built for Keycloak 26.8
+# (adorsys). It signs in as the master realm admin (keycloak-admin) over the
+# in-cluster HTTP port, which the NetworkPolicy admits from this namespace.
+#
+# Nothing is deleted that is not in the file: every managed kind is
+# `no-delete`, so a built-in client, scope or flow of Keycloak is never
+# removed. Removing an object from the realm is its own change.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: realm-config
+  namespace: keycloak
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 900
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: realm-config}
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        runAsGroup: 65534
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: keycloak-config-cli
+          image: docker.io/adorsys/keycloak-config-cli:6.6.0-26.8.1@sha256:1fafe0823820981c5d33d0e7682a27a817f4a178ab6933387a5c2fca366f92f2
+          env:
+            - {name: KEYCLOAK_URL, value: http://keycloak-service.keycloak.svc.cluster.local:8080}
+            - name: KEYCLOAK_USER
+              valueFrom: {secretKeyRef: {name: keycloak-admin, key: username}}
+            - name: KEYCLOAK_PASSWORD
+              valueFrom: {secretKeyRef: {name: keycloak-admin, key: password}}
+            - {name: KEYCLOAK_AVAILABILITYCHECK_ENABLED, value: "true"}
+            - {name: KEYCLOAK_AVAILABILITYCHECK_TIMEOUT, value: 300s}
+            - {name: IMPORT_FILES_LOCATIONS, value: /config/*}
+            - {name: IMPORT_VARSUBSTITUTION_ENABLED, value: "true"}
+            - {name: IMPORT_MANAGED_AUTHENTICATION_FLOW, value: no-delete}
+            - {name: IMPORT_MANAGED_CLIENT, value: no-delete}
+            - {name: IMPORT_MANAGED_CLIENT_SCOPE, value: no-delete}
+            - {name: IMPORT_MANAGED_CLIENT_SCOPE_MAPPING, value: no-delete}
+            - {name: IMPORT_MANAGED_COMPONENT, value: no-delete}
+            - {name: IMPORT_MANAGED_GROUP, value: no-delete}
+            - {name: IMPORT_MANAGED_IDENTITY_PROVIDER, value: no-delete}
+            - {name: IMPORT_MANAGED_IDENTITY_PROVIDER_MAPPER, value: no-delete}
+            - {name: IMPORT_MANAGED_REQUIRED_ACTION, value: no-delete}
+            - {name: IMPORT_MANAGED_ROLE, value: no-delete}
+            - {name: JAVA_OPTS, value: -XX:MaxRAMPercentage=75}
+          envFrom:
+            - secretRef: {name: keycloak-clients}
+          volumeMounts:
+            - {name: config, mountPath: /config, readOnly: true}
+            - {name: tmp, mountPath: /tmp}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {memory: 768Mi}
+      volumes:
+        - name: config
+          configMap: {name: realm-platform}
+        - name: tmp
+          emptyDir: {}
