@@ -22,6 +22,10 @@
 #              without data here. DNS Overview (Namespace) is left out: Hubble
 #              counts DNS only through Cilium's DNS proxy, which needs an L7
 #              DNS policy (not in place).
+#   host:      the host's PostgreSQL and BIND, from grafana.com at the pinned
+#              revision: PostgreSQL Database 9628 rev 8, Bind9 Exporter DNS
+#              12309 rev 5. After downloading them, run host/patch_host.py:
+#              variables and panels fitted to the host's Alloy (see there).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: grafana
@@ -41,5 +45,9 @@ configMapGenerator:
     files:
       - network/hubble-dashboard.json
       - network/hubble-network-overview-namespace.json
+  - name: grafana-dashboards-host
+    files:
+      - host/postgresql.json
+      - host/bind.json
 generatorOptions:
   disableNameSuffixHash: true

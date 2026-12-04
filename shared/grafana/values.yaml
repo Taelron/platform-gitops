@@ -94,8 +94,10 @@ datasources:
 # Dashboards as code (TAE-139, capacity), all from JSON files in Git
 # (shared/grafana-dashboards): ours in folder Platform, the community's at
 # pinned grafana.com revisions in folder Community, Hubble's in folder
-# Network. Nothing is downloaded at
-# start.
+# Network, the host's PostgreSQL and BIND in folder Host. Nothing is
+# downloaded at start. disableDeletion: false, so a dashboard removed from
+# Git is removed from Grafana (with true, Grafana kept it, unprovisioned).
+# The UI cannot change them (editable: false).
 dashboardProviders:
   dashboardproviders.yaml:
     apiVersion: 1
@@ -103,29 +105,37 @@ dashboardProviders:
       - name: platform
         folder: Platform
         type: file
-        disableDeletion: true
+        disableDeletion: false
         editable: false
         options:
           path: /var/lib/grafana/dashboards/platform
       - name: community
         folder: Community
         type: file
-        disableDeletion: true
+        disableDeletion: false
         editable: false
         options:
           path: /var/lib/grafana/dashboards/community
       - name: network
         folder: Network
         type: file
-        disableDeletion: true
+        disableDeletion: false
         editable: false
         options:
           path: /var/lib/grafana/dashboards/network
+      - name: host
+        folder: Host
+        type: file
+        disableDeletion: false
+        editable: false
+        options:
+          path: /var/lib/grafana/dashboards/host
 
 dashboardsConfigMaps:
   platform: grafana-dashboards-platform
   community: grafana-dashboards-community
   network: grafana-dashboards-network
+  host: grafana-dashboards-host
 
 testFramework:
   enabled: false
