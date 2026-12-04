@@ -14,7 +14,7 @@ spec:
       labels: {app.kubernetes.io/name: mimir}
       annotations:
         # Restarts Mimir when its configuration changes in Git.
-        taelron.com/config-version: "1"
+        taelron.com/config-version: "2"
     spec:
       securityContext:
         runAsNonRoot: true
