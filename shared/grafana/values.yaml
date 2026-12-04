@@ -81,6 +81,10 @@ datasources:
         url: http://mimir.mimir.svc.cluster.local:8080/prometheus
         access: proxy
         isDefault: true
+        # Every Alloy scrapes every 60 s: dashboards using $__rate_interval
+        # then get windows of 4 minutes, not 1 minute with a single sample.
+        jsonData:
+          timeInterval: 60s
       - name: Loki
         uid: loki
         type: loki
