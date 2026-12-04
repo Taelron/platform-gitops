@@ -1,0 +1,44 @@
+# kube-state-metrics v2.20.0 (chart 9.1.1) in shared: what pods request and
+# limit, and each object's state, for the capacity dashboards (TAE-139). The
+# shared Alloy scrapes it (shared/alloy/values.yaml) and sends to Mimir with
+# cluster="shared". Image by digest (the multi-arch index).
+image:
+  tag: v2.20.0
+  sha: a8537e69e6604b8424f84ca2b80e531ca7afa5485ced0421cd5c6a7e43c62c7f
+
+# What the dashboards use, nothing more: no secrets and no configmaps. The
+# chart builds its ClusterRole from this list, and a list on Secrets returns
+# their values.
+collectors:
+  - cronjobs
+  - daemonsets
+  - deployments
+  - horizontalpodautoscalers
+  - jobs
+  - namespaces
+  - nodes
+  - persistentvolumeclaims
+  - persistentvolumes
+  - poddisruptionbudgets
+  - pods
+  - replicasets
+  - resourcequotas
+  - services
+  - statefulsets
+  - storageclasses
+
+# Only Alloy reads it; it reads the API server.
+networkPolicy:
+  enabled: true
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: alloy}
+      ports:
+        - {port: 8080, protocol: TCP}
+  egress:
+    - {}
+
+resources:
+  requests: {cpu: 20m, memory: 64Mi}
+  limits: {memory: 256Mi}

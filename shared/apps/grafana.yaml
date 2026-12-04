@@ -22,6 +22,10 @@ spec:
     - repoURL: https://github.com/Taelron/platform-gitops.git
       targetRevision: main
       path: shared/grafana-secret
+    # Our own dashboards, as JSON files (kustomize).
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: main
+      path: shared/grafana-dashboards
   destination:
     server: https://kubernetes.default.svc
     namespace: grafana

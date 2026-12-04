@@ -87,6 +87,33 @@ datasources:
         url: http://loki.loki.svc.cluster.local:3100
         access: proxy
 
+# Dashboards as code (TAE-139, capacity), all from JSON files in Git
+# (shared/grafana-dashboards): ours in folder Platform, the community's at
+# pinned grafana.com revisions in folder Community. Nothing is downloaded at
+# start.
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+      - name: platform
+        folder: Platform
+        type: file
+        disableDeletion: true
+        editable: false
+        options:
+          path: /var/lib/grafana/dashboards/platform
+      - name: community
+        folder: Community
+        type: file
+        disableDeletion: true
+        editable: false
+        options:
+          path: /var/lib/grafana/dashboards/community
+
+dashboardsConfigMaps:
+  platform: grafana-dashboards-platform
+  community: grafana-dashboards-community
+
 testFramework:
   enabled: false
 

@@ -89,6 +89,17 @@ alloy:
         scrape_interval = "60s"
       }
 
+      // kube-state-metrics: what pods request and limit, each object's state
+      // (capacity dashboards). Cluster-wide: with more nodes, every Alloy pod
+      // would scrape it, so it moves to a single instance then, as the events.
+      prometheus.scrape "kube_state_metrics" {
+        targets         = [{"__address__" = "kube-state-metrics.kube-state-metrics.svc.cluster.local:8080"}]
+        job_name        = "kube-state-metrics"
+        honor_labels    = true
+        forward_to      = [prometheus.remote_write.mimir.receiver]
+        scrape_interval = "60s"
+      }
+
       // Logs of the pods on this node, read through the API server.
       discovery.kubernetes "pods" {
         role = "pod"
