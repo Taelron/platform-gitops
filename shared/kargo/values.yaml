@@ -4,11 +4,31 @@ image:
   tag: "v1.12.7@sha256:f12070174ddd40a645008c60e9d51477d52d1e088ed9bc2ec442e779fbda0bf1"
 
 api:
-  # No local admin: sign-in comes through the platform Keycloak over OIDC
-  # (step 5, decision 5). Until then Kargo is driven from Git; its UI has no
-  # login and no public name.
+  host: kargo.shared.taelron.com
+  # The public gateway ends TLS and speaks HTTP to the API server (port 80,
+  # VirtualService in shared/kargo-extra); Kargo still builds https URLs.
+  tls:
+    enabled: false
+    terminatedUpstream: true
+  # No local admin: sign-in only through the platform Keycloak, realm
+  # platform (decision 5). Kargo is a public client with PKCE, without a
+  # secret (Kargo's OpenID Connect guide).
   adminAccount:
     enabled: false
+  oidc:
+    enabled: true
+    issuerURL: https://keycloak.shared.taelron.com/realms/platform
+    clientID: kargo
+    additionalScopes: [groups]
+    usernameClaim: email
+    # Kargo is the entry point to test and demo (decision 15): platform
+    # admins promote, client viewers read.
+    admins:
+      claims:
+        groups: [platform-admins]
+    viewers:
+      claims:
+        groups: [platform-viewers]
 
 controller:
   argocd:

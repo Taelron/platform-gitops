@@ -13,6 +13,9 @@ spec:
   dnsNames:
     - check.shared.taelron.com
     - keycloak.shared.taelron.com
+    - argocd.shared.taelron.com
+    - kargo.shared.taelron.com
+    - grafana.shared.taelron.com
   issuerRef:
     kind: Issuer
     name: openbao-public
@@ -33,3 +36,6 @@ spec:
       hosts:
         - check.shared.taelron.com
         - keycloak.shared.taelron.com
+        - argocd.shared.taelron.com
+        - kargo.shared.taelron.com
+        - grafana.shared.taelron.com

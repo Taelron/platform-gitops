@@ -1,0 +1,15 @@
+# kargo.shared.taelron.com through the public gateway (ALB, HAProxy, .200)
+# to the Kargo API server's HTTP port (api.tls.enabled: false).
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: kargo
+  namespace: kargo
+spec:
+  hosts: [kargo.shared.taelron.com]
+  gateways: [istio-gateways/public]
+  http:
+    - route:
+        - destination:
+            host: kargo-api.kargo.svc.cluster.local
+            port: {number: 80}

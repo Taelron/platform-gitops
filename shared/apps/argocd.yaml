@@ -18,6 +18,10 @@ spec:
     - repoURL: https://github.com/Taelron/platform-gitops.git
       targetRevision: main
       ref: values
+    # Its Keycloak client secret and its public route.
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: main
+      path: shared/argocd-extra
   destination:
     server: https://kubernetes.default.svc
     namespace: argocd

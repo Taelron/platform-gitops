@@ -1,0 +1,48 @@
+# Argo CD's client secret for the platform Keycloak, from OpenBao through
+# its own SecretStore: role keycloak-argocd reads only keycloak/clients/argocd
+# (platform-infra, group_vars openbao). Argo CD reads a Secret named in
+# oidc.config only if it carries the label part-of: argocd.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: openbao-reader
+  namespace: argocd
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: openbao
+  namespace: argocd
+spec:
+  provider:
+    vault:
+      # Plain HTTP inside Istio's ambient mesh: ztunnel carries it over mTLS
+      # (External Secrets' controller is in the mesh, OpenBao STRICT).
+      server: http://openbao.openbao.svc.cluster.local:8200
+      path: secret
+      version: v2
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: keycloak-argocd
+          serviceAccountRef:
+            name: openbao-reader
+            audiences: [openbao]
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: argocd-oidc-keycloak
+  namespace: argocd
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {kind: SecretStore, name: openbao}
+  target:
+    name: argocd-oidc-keycloak
+    template:
+      metadata:
+        labels:
+          app.kubernetes.io/part-of: argocd
+  data:
+    - secretKey: client-secret
+      remoteRef: {key: keycloak/clients/argocd, property: client-secret}

@@ -1,0 +1,43 @@
+# Grafana's client secret for the platform Keycloak, from OpenBao through its
+# own SecretStore: role keycloak-grafana reads only keycloak/clients/grafana
+# (platform-infra, group_vars openbao). The shared ClusterSecretStore is
+# denied keycloak/*.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: openbao-reader
+  namespace: grafana
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: openbao
+  namespace: grafana
+spec:
+  provider:
+    vault:
+      # Plain HTTP inside Istio's ambient mesh: ztunnel carries it over mTLS
+      # (External Secrets' controller is in the mesh, OpenBao STRICT).
+      server: http://openbao.openbao.svc.cluster.local:8200
+      path: secret
+      version: v2
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: keycloak-grafana
+          serviceAccountRef:
+            name: openbao-reader
+            audiences: [openbao]
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: grafana-oidc
+  namespace: grafana
+spec:
+  refreshInterval: 1h
+  secretStoreRef: {kind: SecretStore, name: openbao}
+  target: {name: grafana-oidc}
+  data:
+    - secretKey: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
+      remoteRef: {key: keycloak/clients/grafana, property: client-secret}
