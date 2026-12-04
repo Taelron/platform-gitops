@@ -1,15 +1,16 @@
 # Grafana 13.3.2 (grafana-community chart 14.6.1) in shared (decision 20):
 # metrics from Mimir and logs from Loki, its own data in PostgreSQL grafana
-# on the host (decision 7). In-cluster only for now: the public name
-# grafana.shared.taelron.com comes with sign-in through the platform
-# Keycloak (step 5, decisions 4 and 5).
+# on the host (decision 7). Public name grafana.shared.taelron.com through
+# the public gateway, sign-in through the platform Keycloak (decisions 4 and
+# 5); route and client secret in shared/grafana-secret.
 image:
   tag: 13.3.2-distroless
   sha: d9425e704fa9dff189966b827fbc9b63befc5b443999c7b82193f1b1a73c74f7
 
 replicas: 1
 
-# Local admin until Keycloak, from OpenBao through External Secrets.
+# Local admin, from OpenBao through External Secrets: for the API only, the
+# login form is off (people sign in through Keycloak).
 admin:
   existingSecret: grafana-admin
   userKey: admin-user
@@ -21,6 +22,8 @@ persistence:
 
 envFromSecrets:
   - name: grafana-database
+  # GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET, from OpenBao keycloak/clients/grafana.
+  - name: grafana-oidc
 
 grafana.ini:
   database:
@@ -32,6 +35,29 @@ grafana.ini:
     ssl_mode: require
   server:
     root_url: https://grafana.shared.taelron.com
+  # Sign-in only through the platform Keycloak, realm platform (decision 5).
+  # Role from the groups claim: platform-admins Admin, platform-viewers
+  # Viewer (decision 4); anyone else is refused.
+  auth:
+    disable_login_form: true
+    oauth_auto_login: true
+    signout_redirect_url: https://keycloak.shared.taelron.com/realms/platform/protocol/openid-connect/logout?client_id=grafana&post_logout_redirect_uri=https%3A%2F%2Fgrafana.shared.taelron.com%2Flogin
+  auth.generic_oauth:
+    enabled: true
+    name: Keycloak
+    allow_sign_up: true
+    client_id: grafana
+    scopes: openid profile email groups
+    use_pkce: true
+    auth_url: https://keycloak.shared.taelron.com/realms/platform/protocol/openid-connect/auth
+    token_url: https://keycloak.shared.taelron.com/realms/platform/protocol/openid-connect/token
+    api_url: https://keycloak.shared.taelron.com/realms/platform/protocol/openid-connect/userinfo
+    email_attribute_path: email
+    login_attribute_path: preferred_username
+    name_attribute_path: name
+    groups_attribute_path: groups
+    role_attribute_path: "contains(groups[*], 'platform-admins') && 'Admin' || contains(groups[*], 'platform-viewers') && 'Viewer'"
+    role_attribute_strict: true
   analytics:
     reporting_enabled: false
     check_for_updates: false

@@ -17,6 +17,10 @@ spec:
     - repoURL: https://github.com/Taelron/platform-gitops.git
       targetRevision: main
       ref: values
+    # Its public route.
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: main
+      path: shared/kargo-extra
   destination:
     server: https://kubernetes.default.svc
     namespace: kargo

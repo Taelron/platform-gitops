@@ -16,13 +16,33 @@ notifications:
   enabled: false
 
 configs:
+  params:
+    # The public gateway ends TLS and speaks HTTP to argocd-server.
+    server.insecure: true
+  cm:
+    url: https://argocd.shared.taelron.com
+    # Sign-in through the platform Keycloak, realm platform (decision 5).
+    # The client secret is in Secret argocd-oidc-keycloak (shared/argocd-extra),
+    # from OpenBao keycloak/clients/argocd.
+    oidc.config: |
+      name: Keycloak
+      issuer: https://keycloak.shared.taelron.com/realms/platform
+      clientID: argocd
+      clientSecret: $argocd-oidc-keycloak:client-secret
+      requestedScopes: [openid, profile, email, groups]
   rbac:
-    # Read-only for people (GitOps baseline, pattern 5). The local admin is
-    # the break-glass account (decision 5), for when Keycloak is down.
-    policy.default: role:readonly
+    # Read-only for people (decision 15, GitOps baseline), admins and
+    # viewers alike: changes reach the clusters through Git and Kargo only.
+    # A user in neither group gets nothing. The local admin is the
+    # break-glass account (decision 5), for when Keycloak is down.
+    policy.default: ""
+    policy.csv: |
+      g, platform-admins, role:readonly
+      g, platform-viewers, role:readonly
+    scopes: "[groups]"
 
-# No ingress: argocd.shared.taelron.com comes with Istio's public gateway
-# (step 4) and Keycloak (step 5).
+# No ingress: argocd.shared.taelron.com comes through Istio's public gateway
+# (VirtualService in shared/argocd-extra).
 server:
   ingress:
     enabled: false

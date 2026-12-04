@@ -1,0 +1,15 @@
+# argocd.shared.taelron.com through the public gateway (ALB, HAProxy, .200)
+# to argocd-server's HTTP port (server.insecure: the gateway ends TLS).
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  hosts: [argocd.shared.taelron.com]
+  gateways: [istio-gateways/public]
+  http:
+    - route:
+        - destination:
+            host: argocd-server.argocd.svc.cluster.local
+            port: {number: 80}
