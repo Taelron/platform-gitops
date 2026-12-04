@@ -15,8 +15,13 @@
 #   network:   Hubble's dashboards, from Cilium's repository at v1.20.4 (the
 #              version in shared), install/kubernetes/cilium/files/hubble/
 #              dashboards: Hubble Metrics and Monitoring, Network Overview
-#              (Namespace), DNS Overview (Namespace). Their own ConfigMap: the
-#              community one is near the 1 MiB limit.
+#              (Namespace). Their own ConfigMap: the community one is near the
+#              1 MiB limit. After downloading them, run
+#              network/patch_network.py: 60 s rate windows, the cluster
+#              variable from Hubble's metrics, and a note on each panel
+#              without data here. DNS Overview (Namespace) is left out: Hubble
+#              counts DNS only through Cilium's DNS proxy, which needs an L7
+#              DNS policy (not in place).
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: grafana
@@ -36,6 +41,5 @@ configMapGenerator:
     files:
       - network/hubble-dashboard.json
       - network/hubble-network-overview-namespace.json
-      - network/hubble-dns-namespace.json
 generatorOptions:
   disableNameSuffixHash: true

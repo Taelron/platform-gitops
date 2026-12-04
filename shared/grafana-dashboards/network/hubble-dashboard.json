@@ -1,6 +1,6 @@
 {
   "__inputs": [
-    {   
+    {
       "name": "DS_PROMETHEUS",
       "label": "prometheus",
       "description": "",
@@ -97,21 +97,21 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "avg(sum(rate(hubble_flows_processed_total[1m])) by (pod))",
+          "expr": "avg(sum(rate(hubble_flows_processed_total[$__rate_interval])) by (pod))",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "avg",
           "refId": "A"
         },
         {
-          "expr": "min(sum(rate(hubble_flows_processed_total[1m])) by (pod))",
+          "expr": "min(sum(rate(hubble_flows_processed_total[$__rate_interval])) by (pod))",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "min",
           "refId": "B"
         },
         {
-          "expr": "max(sum(rate(hubble_flows_processed_total[1m])) by (pod))",
+          "expr": "max(sum(rate(hubble_flows_processed_total[$__rate_interval])) by (pod))",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "max",
@@ -200,7 +200,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_flows_processed_total[1m])) by (pod, type)",
+          "expr": "sum(rate(hubble_flows_processed_total[$__rate_interval])) by (pod, type)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{type}}",
@@ -289,7 +289,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_flows_processed_total{type=\"L7\"}[1m])) by (pod, subtype)",
+          "expr": "sum(rate(hubble_flows_processed_total{type=\"L7\"}[$__rate_interval])) by (pod, subtype)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{subtype}}",
@@ -378,7 +378,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_flows_processed_total{type=\"Trace\"}[1m])) by (pod, subtype)",
+          "expr": "sum(rate(hubble_flows_processed_total{type=\"Trace\"}[$__rate_interval])) by (pod, subtype)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{subtype}}",
@@ -480,7 +480,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_flows_processed_total[1m])) by (pod, verdict)",
+          "expr": "sum(rate(hubble_flows_processed_total[$__rate_interval])) by (pod, verdict)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{verdict}}",
@@ -569,7 +569,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_drop_total[1m])) by (pod, reason)",
+          "expr": "sum(rate(hubble_drop_total[$__rate_interval])) by (pod, reason)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{reason}}",
@@ -659,7 +659,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum (rate(hubble_port_distribution_total[1m])) by (pod, protocol)",
+          "expr": "sum (rate(hubble_port_distribution_total[$__rate_interval])) by (pod, protocol)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{protocol}}",
@@ -705,7 +705,8 @@
       "yaxis": {
         "align": false,
         "alignLevel": null
-      }
+      },
+      "description": "No data on this platform: Hubble's port-distribution metric is not enabled."
     },
     {
       "aliasColors": {},
@@ -754,7 +755,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "topk(10, sum (rate(hubble_port_distribution_total{port!=\"0\"}[1m])) by (pod, port, protocol))",
+          "expr": "topk(10, sum (rate(hubble_port_distribution_total{port!=\"0\"}[$__rate_interval])) by (pod, port, protocol))",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{port}}/{{protocol}}",
@@ -800,7 +801,8 @@
       "yaxis": {
         "align": false,
         "alignLevel": null
-      }
+      },
+      "description": "No data on this platform: Hubble's port-distribution metric is not enabled."
     },
     {
       "aliasColors": {},
@@ -856,7 +858,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_tcp_flags_total{family=\"IPv4\"}[1m])) by (pod, flag)",
+          "expr": "sum(rate(hubble_tcp_flags_total{family=\"IPv4\"}[$__rate_interval])) by (pod, flag)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{flag}}",
@@ -992,7 +994,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_tcp_flags_total{family=\"IPv4\", flag=\"SYN\"}[1m])) by (pod) - sum(rate(hubble_tcp_flags_total{family=\"IPv4\", flag=\"SYN-ACK\"}[1m])) by (pod)",
+          "expr": "sum(rate(hubble_tcp_flags_total{family=\"IPv4\", flag=\"SYN\"}[$__rate_interval])) by (pod) - sum(rate(hubble_tcp_flags_total{family=\"IPv4\", flag=\"SYN-ACK\"}[$__rate_interval])) by (pod)",
           "format": "time_series",
           "hide": false,
           "intervalFactor": 1,
@@ -1095,7 +1097,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_tcp_flags_total{family=\"IPv6\"}[1m])) by (pod, flag)",
+          "expr": "sum(rate(hubble_tcp_flags_total{family=\"IPv6\"}[$__rate_interval])) by (pod, flag)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{flag}}",
@@ -1231,7 +1233,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_tcp_flags_total{family=\"IPv6\", flag=\"SYN\"}[1m])) by (pod) - sum(rate(hubble_tcp_flags_total{family=\"IPv6\", flag=\"SYN-ACK\"}[1m])) by (pod)",
+          "expr": "sum(rate(hubble_tcp_flags_total{family=\"IPv6\", flag=\"SYN\"}[$__rate_interval])) by (pod) - sum(rate(hubble_tcp_flags_total{family=\"IPv6\", flag=\"SYN-ACK\"}[$__rate_interval])) by (pod)",
           "format": "time_series",
           "hide": false,
           "intervalFactor": 1,
@@ -1329,7 +1331,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_icmp_total{family=\"IPv4\"}[1m])) by (pod, type)",
+          "expr": "sum(rate(hubble_icmp_total{family=\"IPv4\"}[$__rate_interval])) by (pod, type)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{type}}",
@@ -1452,7 +1454,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_icmp_total{family=\"IPv4\", type=\"EchoRequest\"}[1m])) by (pod) - sum(rate(hubble_icmp_total{family=\"IPv4\", type=\"EchoReply\"}[1m])) by (pod)",
+          "expr": "sum(rate(hubble_icmp_total{family=\"IPv4\", type=\"EchoRequest\"}[$__rate_interval])) by (pod) - sum(rate(hubble_icmp_total{family=\"IPv4\", type=\"EchoReply\"}[$__rate_interval])) by (pod)",
           "format": "time_series",
           "hide": false,
           "intervalFactor": 1,
@@ -1550,7 +1552,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_icmp_total{family=\"IPv6\"}[1m])) by (pod, type)",
+          "expr": "sum(rate(hubble_icmp_total{family=\"IPv6\"}[$__rate_interval])) by (pod, type)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{type}}",
@@ -1639,7 +1641,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_icmp_total{family=\"IPv6\", type=\"EchoRequest\"}[1m])) by (pod) - sum(rate(hubble_icmp_total{family=\"IPv6\", type=\"EchoReply\"}[1m])) by (pod)",
+          "expr": "sum(rate(hubble_icmp_total{family=\"IPv6\", type=\"EchoRequest\"}[$__rate_interval])) by (pod) - sum(rate(hubble_icmp_total{family=\"IPv6\", type=\"EchoReply\"}[$__rate_interval])) by (pod)",
           "format": "time_series",
           "hide": false,
           "intervalFactor": 1,
@@ -1742,7 +1744,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_drop_total{reason=\"POLICY_DENIED\"}[1m])) by (pod, reason)",
+          "expr": "sum(rate(hubble_drop_total{reason=\"POLICY_DENIED\"}[$__rate_interval])) by (pod, reason)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{reason}}",
@@ -1831,7 +1833,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_drop_total{reason=\"POLICY_DENIED\"}[1m])) by (pod, protocol)",
+          "expr": "sum(rate(hubble_drop_total{reason=\"POLICY_DENIED\"}[$__rate_interval])) by (pod, protocol)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{protocol}}",
@@ -1920,7 +1922,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "topk(10, sum(rate(hubble_drop_total{reason=\"POLICY_DENIED\"}[1m])) by (pod, source))",
+          "expr": "topk(10, sum(rate(hubble_drop_total{reason=\"POLICY_DENIED\"}[$__rate_interval])) by (pod, source))",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{source}}",
@@ -2009,7 +2011,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "topk(10, sum(rate(hubble_drop_total{reason=\"POLICY_DENIED\"}[1m])) by (pod, destination))",
+          "expr": "topk(10, sum(rate(hubble_drop_total{reason=\"POLICY_DENIED\"}[$__rate_interval])) by (pod, destination))",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{destination}}",
@@ -2111,7 +2113,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_http_requests_total[1m])) by (pod, method)",
+          "expr": "sum(rate(hubble_http_requests_total[$__rate_interval])) by (pod, method)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{method}}",
@@ -2158,7 +2160,8 @@
       "yaxis": {
         "align": false,
         "alignLevel": null
-      }
+      },
+      "description": "No data on this platform: Hubble's HTTP metrics are not enabled; Kiali shows HTTP for the workloads in the mesh."
     },
     {
       "aliasColors": {},
@@ -2201,7 +2204,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_http_responses_total[1m])) by (pod, status)",
+          "expr": "sum(rate(hubble_http_responses_total[$__rate_interval])) by (pod, status)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{status}}",
@@ -2248,7 +2251,8 @@
       "yaxis": {
         "align": false,
         "alignLevel": null
-      }
+      },
+      "description": "No data on this platform: Hubble's HTTP metrics are not enabled; Kiali shows HTTP for the workloads in the mesh."
     },
     {
       "aliasColors": {},
@@ -2291,7 +2295,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "histogram_quantile(0.5, rate(hubble_http_request_duration_seconds_bucket[1m]))",
+          "expr": "histogram_quantile(0.5, rate(hubble_http_request_duration_seconds_bucket[$__rate_interval]))",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{method}}",
@@ -2337,7 +2341,8 @@
       "yaxis": {
         "align": false,
         "alignLevel": null
-      }
+      },
+      "description": "No data on this platform: Hubble's HTTP metrics are not enabled; Kiali shows HTTP for the workloads in the mesh."
     },
     {
       "aliasColors": {},
@@ -2380,7 +2385,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "histogram_quantile(0.99, rate(hubble_http_request_duration_seconds_bucket[1m]))",
+          "expr": "histogram_quantile(0.99, rate(hubble_http_request_duration_seconds_bucket[$__rate_interval]))",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{method}}",
@@ -2426,7 +2431,8 @@
       "yaxis": {
         "align": false,
         "alignLevel": null
-      }
+      },
+      "description": "No data on this platform: Hubble's HTTP metrics are not enabled; Kiali shows HTTP for the workloads in the mesh."
     },
     {
       "aliasColors": {},
@@ -2516,7 +2522,8 @@
       "yaxis": {
         "align": false,
         "alignLevel": null
-      }
+      },
+      "description": "No data on this platform: Hubble's HTTP metrics are not enabled; Kiali shows HTTP for the workloads in the mesh."
     },
     {
       "collapsed": false,
@@ -2572,7 +2579,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_dns_queries_total[1m])) by (pod, qtypes)",
+          "expr": "sum(rate(hubble_dns_queries_total[$__rate_interval])) by (pod, qtypes)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{qtypes}}",
@@ -2618,7 +2625,8 @@
       "yaxis": {
         "align": false,
         "alignLevel": null
-      }
+      },
+      "description": "No data on this platform: Hubble counts DNS only through Cilium's DNS proxy, which needs an L7 DNS policy (not in place)."
     },
     {
       "aliasColors": {},
@@ -2661,7 +2669,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_dns_responses_total{rcode=\"No Error\"}[1m])) by (pod, qtypes)",
+          "expr": "sum(rate(hubble_dns_responses_total{rcode=\"No Error\"}[$__rate_interval])) by (pod, qtypes)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{qtypes}}",
@@ -2708,7 +2716,8 @@
       "yaxis": {
         "align": false,
         "alignLevel": null
-      }
+      },
+      "description": "No data on this platform: Hubble counts DNS only through Cilium's DNS proxy, which needs an L7 DNS policy (not in place)."
     },
     {
       "alert": {
@@ -2785,7 +2794,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_dns_queries_total[1m])) by (pod, qtypes) - sum(rate(hubble_dns_responses_total[1m])) by (pod, qtypes)",
+          "expr": "sum(rate(hubble_dns_queries_total[$__rate_interval])) by (pod, qtypes) - sum(rate(hubble_dns_responses_total[$__rate_interval])) by (pod, qtypes)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{qtypes}}",
@@ -2839,7 +2848,8 @@
       "yaxis": {
         "align": false,
         "alignLevel": null
-      }
+      },
+      "description": "No data on this platform: Hubble counts DNS only through Cilium's DNS proxy, which needs an L7 DNS policy (not in place)."
     },
     {
       "aliasColors": {},
@@ -2882,7 +2892,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_dns_response_types_total[1m])) by (pod, type)",
+          "expr": "sum(rate(hubble_dns_response_types_total[$__rate_interval])) by (pod, type)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{type}}",
@@ -2929,7 +2939,8 @@
       "yaxis": {
         "align": false,
         "alignLevel": null
-      }
+      },
+      "description": "No data on this platform: Hubble counts DNS only through Cilium's DNS proxy, which needs an L7 DNS policy (not in place)."
     },
     {
       "aliasColors": {},
@@ -2972,7 +2983,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_dns_responses_total{rcode=\"No Error\"}[1m])) by (pod,ips_returned)",
+          "expr": "sum(rate(hubble_dns_responses_total{rcode=\"No Error\"}[$__rate_interval])) by (pod,ips_returned)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{ips_returned}}",
@@ -3019,7 +3030,8 @@
       "yaxis": {
         "align": false,
         "alignLevel": null
-      }
+      },
+      "description": "No data on this platform: Hubble counts DNS only through Cilium's DNS proxy, which needs an L7 DNS policy (not in place)."
     },
     {
       "aliasColors": {},
@@ -3062,7 +3074,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "sum(rate(hubble_dns_responses_total{rcode!=\"No Error\"}[1m])) by (pod, qtypes, rcode)",
+          "expr": "sum(rate(hubble_dns_responses_total{rcode!=\"No Error\"}[$__rate_interval])) by (pod, qtypes, rcode)",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{rcode}} ({{qtypes}})",
@@ -3109,7 +3121,8 @@
       "yaxis": {
         "align": false,
         "alignLevel": null
-      }
+      },
+      "description": "No data on this platform: Hubble counts DNS only through Cilium's DNS proxy, which needs an L7 DNS policy (not in place)."
     },
     {
       "aliasColors": {},
@@ -3155,7 +3168,7 @@
       "steppedLine": false,
       "targets": [
         {
-          "expr": "topk(10,sum(rate(hubble_dns_responses_total{rcode!=\"No Error\"}[1m])) by (pod, destination))",
+          "expr": "topk(10,sum(rate(hubble_dns_responses_total{rcode!=\"No Error\"}[$__rate_interval])) by (pod, destination))",
           "format": "time_series",
           "intervalFactor": 1,
           "legendFormat": "{{destination}}",
@@ -3202,7 +3215,8 @@
       "yaxis": {
         "align": false,
         "alignLevel": null
-      }
+      },
+      "description": "No data on this platform: Hubble counts DNS only through Cilium's DNS proxy, which needs an L7 DNS policy (not in place)."
     },
     {
       "aliasColors": {},
@@ -3295,7 +3309,8 @@
       "yaxis": {
         "align": false,
         "alignLevel": null
-      }
+      },
+      "description": "No data on this platform: Hubble counts DNS only through Cilium's DNS proxy, which needs an L7 DNS policy (not in place)."
     }
   ],
   "refresh": "30s",
@@ -3353,5 +3368,6 @@
   "timezone": "",
   "title": "Hubble Metrics and Monitoring",
   "uid": "5HftnJAWz",
-  "version": 24
+  "version": 24,
+  "description": "Patched for the Taelron Platform by patch_network.py: rate windows of $__rate_interval (60 s scrapes), the cluster variable from Hubble's own metrics. DNS, HTTP and port panels have no data here; each says why."
 }
