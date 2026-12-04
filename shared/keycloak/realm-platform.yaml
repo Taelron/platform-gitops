@@ -163,7 +163,9 @@ data:
         defaultClientScopes: [basic, profile, email, roles, web-origins, acr, groups]
 
       # Kargo signs in with PKCE as a public client, without a secret
-      # (Kargo 1.12, OpenID Connect guide). UI only: no CLI callback.
+      # (Kargo 1.12, OpenID Connect guide). UI only: no CLI callback. Its UI
+      # asks for offline_access too (a refresh token); without it Keycloak
+      # refuses the sign-in ("Invalid scopes", measured 4 December 2026).
       - clientId: kargo
         name: Kargo
         protocol: openid-connect
@@ -177,6 +179,7 @@ data:
           pkce.code.challenge.method: S256
           post.logout.redirect.uris: https://kargo.shared.taelron.com/*
         defaultClientScopes: [basic, profile, email, roles, web-origins, acr, groups]
+        optionalClientScopes: [offline_access]
 
       - clientId: grafana
         name: Grafana
