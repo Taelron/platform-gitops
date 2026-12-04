@@ -1,6 +1,7 @@
 # RKE2's Cilium in shared (decision 27): alongside Istio, replacing
 # kube-proxy so its L2 announcements give the gateway IPs (TAE-139,
-# 28 November 2026), Hubble with its relay (UI in M6), and one operator: the
+# 28 November 2026), Hubble with its relay, UI and metrics (TAE-139, PO
+# decision of 4 December 2026: flows and topology), and one operator: the
 # cluster has one node, and the chart's two operator replicas cannot share it.
 #
 # The node also holds this object as a file (clusters/shared/cluster.yaml),
@@ -30,6 +31,13 @@ spec:
       relay:
         enabled: true
       ui:
-        enabled: false
+        enabled: true
+      metrics:
+        enabled:
+          - dns
+          - tcp
+          - icmp
+          - drop:sourceContext=namespace;destinationContext=namespace
+          - flow:sourceContext=workload-name|reserved-identity;destinationContext=workload-name|reserved-identity;labelsContext=source_namespace,destination_namespace
     operator:
       replicas: 1

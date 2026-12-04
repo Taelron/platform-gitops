@@ -1,0 +1,38 @@
+# Hubble's UI and relay read every namespace's flows, so only their own path
+# may reach them (security review of TAE-139, 4 December 2026):
+#   hubble-ui     only from namespace hubble-ui, where oauth2-proxy signs
+#                 people in through the platform Keycloak (public name
+#                 hubble.shared.taelron.com);
+#   hubble-relay  only from hubble-ui.
+# Kubelet probes come from the node, which Cilium admits.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hubble-ui
+  namespace: kube-system
+spec:
+  podSelector:
+    matchLabels: {k8s-app: hubble-ui}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: hubble-ui}
+      ports:
+        - {port: 8081, protocol: TCP}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: hubble-relay
+  namespace: kube-system
+spec:
+  podSelector:
+    matchLabels: {k8s-app: hubble-relay}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {k8s-app: hubble-ui}
+      ports:
+        - {port: 4245, protocol: TCP}
