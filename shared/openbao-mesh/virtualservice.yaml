@@ -1,0 +1,41 @@
+# openbao.shared.taelron.com through the public gateway (ALB, HAProxy, .200)
+# to OpenBao's port 8200, over HBONE into the ambient mesh (STRICT mTLS).
+# People sign in through Keycloak (auth/oidc, role platform); no root token
+# exists (PO decision of 4 December 2026, TAE-139).
+#
+# The controls are OpenBao's own: on 8200 unauthenticated root generation and
+# rekey are off (shared/openbao/values.yaml), it is initialised, unsealing
+# needs the key, everything else needs a token. Root generation answers only
+# on 127.0.0.1:8210 inside the pod, which no Service exposes.
+#
+# Second layer, here: paths nobody needs from the internet are refused
+# before they reach OpenBao: initialisation, unsealing and sealing, root
+# generation, rekey, and the Kubernetes login (for workloads in the cluster).
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: openbao
+  namespace: openbao
+spec:
+  hosts: [openbao.shared.taelron.com]
+  gateways: [istio-gateways/public]
+  http:
+    - name: not-from-the-internet
+      match:
+        - uri: {prefix: /v1/sys/init}
+        - uri: {prefix: /v1/sys/unseal}
+        # exact: the UI reads /v1/sys/seal-status on every page
+        - uri: {exact: /v1/sys/seal}
+        - uri: {prefix: /v1/sys/step-down}
+        - uri: {prefix: /v1/sys/generate-root}
+        - uri: {prefix: /v1/sys/generate-recovery-token}
+        - uri: {prefix: /v1/sys/rekey}
+        - uri: {prefix: /v1/auth/kubernetes/}
+      directResponse:
+        status: 403
+        body: {string: "Not available through the public name.\n"}
+    - name: openbao
+      route:
+        - destination:
+            host: openbao.openbao.svc.cluster.local
+            port: {number: 8200}

@@ -16,6 +16,7 @@ spec:
     - argocd.shared.taelron.com
     - kargo.shared.taelron.com
     - grafana.shared.taelron.com
+    - openbao.shared.taelron.com
   issuerRef:
     kind: Issuer
     name: openbao-public
@@ -39,3 +40,4 @@ spec:
         - argocd.shared.taelron.com
         - kargo.shared.taelron.com
         - grafana.shared.taelron.com
+        - openbao.shared.taelron.com
