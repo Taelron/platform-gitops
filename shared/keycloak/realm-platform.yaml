@@ -43,6 +43,11 @@ data:
     groups:
       - name: platform-admins
       - name: platform-viewers
+    # Every account joins platform-viewers, so no account exists outside the
+    # two groups: an application that admits any user of this realm (Kiali)
+    # admits only them. Brokered users also join platform-admins, which wins
+    # in every application's mapping.
+    defaultGroups: [/platform-viewers]
 
     # A `groups` claim (group names, no path) in every client's tokens.
     clientScopes:
