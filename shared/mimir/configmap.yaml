@@ -49,6 +49,11 @@ data:
     limits:
       # 30 days, within the 45 GB Garage gives Mimir, Loki and Tempo.
       compactor_blocks_retention_period: 30d
+      # Istio's TCP metrics from ztunnel carry 28 labels of their own, 33
+      # with the scrape's (cluster, job, instance, namespace, pod): over the
+      # default 30, Mimir refused them (measured, HTTP 400), and Kiali's
+      # graph stayed empty.
+      max_label_names_per_series: 40
     activity_tracker:
       filepath: /data/metrics-activity.log
     usage_stats:
