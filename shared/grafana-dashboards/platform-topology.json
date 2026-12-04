@@ -1,0 +1,306 @@
+{
+  "title": "Platform topology",
+  "uid": "platform-topology",
+  "description": "Who talks to whom on the host and its VMs (Beyla network flows, TAE-139).",
+  "tags": [
+    "platform",
+    "network",
+    "topology"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "editable": false,
+  "refresh": "1m",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "type": "nodeGraph",
+      "title": "Zones",
+      "description": "Bytes/s between the platform's zones (Platform Design Decisions, Zones).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "nodes",
+          "expr": "sum by (id, title) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (src_cidr) (rate(beyla_network_flow_bytes_total[$__rate_interval])), \"id\", \"$1\", \"src_cidr\", \"(.*)\"), \"title\", \"outside\", \"id\", \"\"), \"title\", \"mgmt pods (k3s)\", \"id\", \"10\\\\.42\\\\.0\\\\.0/16\"), \"title\", \"demo\", \"id\", \"192\\\\.168\\\\.40\\\\.0/24\"), \"title\", \"test\", \"id\", \"192\\\\.168\\\\.30\\\\.0/24\"), \"title\", \"shared\", \"id\", \"192\\\\.168\\\\.20\\\\.0/24\"), \"title\", \"mgmt (host services)\", \"id\", \"192\\\\.168\\\\.10\\\\.0/24\"), \"title\", \"VPC\", \"id\", \"10\\\\.20\\\\.0\\\\.0/16\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (dst_cidr) (rate(beyla_network_flow_bytes_total[$__rate_interval])), \"id\", \"$1\", \"dst_cidr\", \"(.*)\"), \"title\", \"outside\", \"id\", \"\"), \"title\", \"mgmt pods (k3s)\", \"id\", \"10\\\\.42\\\\.0\\\\.0/16\"), \"title\", \"demo\", \"id\", \"192\\\\.168\\\\.40\\\\.0/24\"), \"title\", \"test\", \"id\", \"192\\\\.168\\\\.30\\\\.0/24\"), \"title\", \"shared\", \"id\", \"192\\\\.168\\\\.20\\\\.0/24\"), \"title\", \"mgmt (host services)\", \"id\", \"192\\\\.168\\\\.10\\\\.0/24\"), \"title\", \"VPC\", \"id\", \"10\\\\.20\\\\.0\\\\.0/16\"))",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "edges",
+          "expr": "sum by (src_cidr, dst_cidr) (rate(beyla_network_flow_bytes_total[$__rate_interval]))",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "filter": {
+            "id": "byRefId",
+            "options": "nodes"
+          },
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value": "mainstat"
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "filter": {
+            "id": "byRefId",
+            "options": "edges"
+          },
+          "options": {
+            "mode": "index",
+            "alias": "id",
+            "replaceFields": false
+          }
+        },
+        {
+          "id": "organize",
+          "filter": {
+            "id": "byRefId",
+            "options": "edges"
+          },
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "src_cidr": "source",
+              "dst_cidr": "target",
+              "Value": "mainstat"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "nodes": {
+          "mainStatUnit": "Bps"
+        },
+        "edges": {
+          "mainStatUnit": "Bps"
+        }
+      },
+      "id": 1
+    },
+    {
+      "type": "nodeGraph",
+      "title": "Addresses",
+      "description": "Bytes/s between addresses on the host's VM taps, VPC NIC and mgmt pods' bridge, named from the Zones table. Host-to-host traffic (over lo) is not seen.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "gridPos": {
+        "h": 18,
+        "w": 24,
+        "x": 0,
+        "y": 12
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "nodes",
+          "expr": "sum by (id, title) (label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (src_address) (rate(beyla_network_flow_bytes_total[$__rate_interval])), \"id\", \"$1\", \"src_address\", \"(.*)\"), \"title\", \"$1\", \"id\", \"(.*)\"), \"title\", \"mgmt service $1\", \"id\", \"10\\\\.43\\\\.(.*)\"), \"title\", \"k3s API (service)\", \"id\", \"10\\\\.43\\\\.0\\\\.1\"), \"title\", \"mgmt pod $1\", \"id\", \"10\\\\.42\\\\.(.*)\"), \"title\", \"mgmt pods' gateway\", \"id\", \"10\\\\.42\\\\.0\\\\.1\"), \"title\", \"demo node .$1\", \"id\", \"192\\\\.168\\\\.40\\\\.(.*)\"), \"title\", \"demo internal gateway\", \"id\", \"192\\\\.168\\\\.40\\\\.201\"), \"title\", \"demo public gateway\", \"id\", \"192\\\\.168\\\\.40\\\\.200\"), \"title\", \"demo API\", \"id\", \"192\\\\.168\\\\.40\\\\.10\"), \"title\", \"host on br-demo\", \"id\", \"192\\\\.168\\\\.40\\\\.1\"), \"title\", \"test node .$1\", \"id\", \"192\\\\.168\\\\.30\\\\.(.*)\"), \"title\", \"test internal gateway\", \"id\", \"192\\\\.168\\\\.30\\\\.201\"), \"title\", \"test public gateway\", \"id\", \"192\\\\.168\\\\.30\\\\.200\"), \"title\", \"test API\", \"id\", \"192\\\\.168\\\\.30\\\\.10\"), \"title\", \"host on br-test\", \"id\", \"192\\\\.168\\\\.30\\\\.1\"), \"title\", \"shared node .$1\", \"id\", \"192\\\\.168\\\\.20\\\\.(.*)\"), \"title\", \"shared internal gateway\", \"id\", \"192\\\\.168\\\\.20\\\\.201\"), \"title\", \"shared public gateway\", \"id\", \"192\\\\.168\\\\.20\\\\.200\"), \"title\", \"shared API\", \"id\", \"192\\\\.168\\\\.20\\\\.10\"), \"title\", \"host on br-shared\", \"id\", \"192\\\\.168\\\\.20\\\\.1\"), \"title\", \"Garage\", \"id\", \"192\\\\.168\\\\.10\\\\.14\"), \"title\", \"Rancher (agents)\", \"id\", \"192\\\\.168\\\\.10\\\\.13\"), \"title\", \"AAP\", \"id\", \"192\\\\.168\\\\.10\\\\.12\"), \"title\", \"PostgreSQL\", \"id\", \"192\\\\.168\\\\.10\\\\.11\"), \"title\", \"host on br-mgmt\", \"id\", \"192\\\\.168\\\\.10\\\\.1\"), \"title\", \"load balancer\", \"id\", \"10\\\\.20\\\\.[12]\\\\..*\"), \"title\", \"host (VPC NIC, HAProxy)\", \"id\", \"10\\\\.20\\\\.1\\\\.10\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (dst_address) (rate(beyla_network_flow_bytes_total[$__rate_interval])), \"id\", \"$1\", \"dst_address\", \"(.*)\"), \"title\", \"$1\", \"id\", \"(.*)\"), \"title\", \"mgmt service $1\", \"id\", \"10\\\\.43\\\\.(.*)\"), \"title\", \"k3s API (service)\", \"id\", \"10\\\\.43\\\\.0\\\\.1\"), \"title\", \"mgmt pod $1\", \"id\", \"10\\\\.42\\\\.(.*)\"), \"title\", \"mgmt pods' gateway\", \"id\", \"10\\\\.42\\\\.0\\\\.1\"), \"title\", \"demo node .$1\", \"id\", \"192\\\\.168\\\\.40\\\\.(.*)\"), \"title\", \"demo internal gateway\", \"id\", \"192\\\\.168\\\\.40\\\\.201\"), \"title\", \"demo public gateway\", \"id\", \"192\\\\.168\\\\.40\\\\.200\"), \"title\", \"demo API\", \"id\", \"192\\\\.168\\\\.40\\\\.10\"), \"title\", \"host on br-demo\", \"id\", \"192\\\\.168\\\\.40\\\\.1\"), \"title\", \"test node .$1\", \"id\", \"192\\\\.168\\\\.30\\\\.(.*)\"), \"title\", \"test internal gateway\", \"id\", \"192\\\\.168\\\\.30\\\\.201\"), \"title\", \"test public gateway\", \"id\", \"192\\\\.168\\\\.30\\\\.200\"), \"title\", \"test API\", \"id\", \"192\\\\.168\\\\.30\\\\.10\"), \"title\", \"host on br-test\", \"id\", \"192\\\\.168\\\\.30\\\\.1\"), \"title\", \"shared node .$1\", \"id\", \"192\\\\.168\\\\.20\\\\.(.*)\"), \"title\", \"shared internal gateway\", \"id\", \"192\\\\.168\\\\.20\\\\.201\"), \"title\", \"shared public gateway\", \"id\", \"192\\\\.168\\\\.20\\\\.200\"), \"title\", \"shared API\", \"id\", \"192\\\\.168\\\\.20\\\\.10\"), \"title\", \"host on br-shared\", \"id\", \"192\\\\.168\\\\.20\\\\.1\"), \"title\", \"Garage\", \"id\", \"192\\\\.168\\\\.10\\\\.14\"), \"title\", \"Rancher (agents)\", \"id\", \"192\\\\.168\\\\.10\\\\.13\"), \"title\", \"AAP\", \"id\", \"192\\\\.168\\\\.10\\\\.12\"), \"title\", \"PostgreSQL\", \"id\", \"192\\\\.168\\\\.10\\\\.11\"), \"title\", \"host on br-mgmt\", \"id\", \"192\\\\.168\\\\.10\\\\.1\"), \"title\", \"load balancer\", \"id\", \"10\\\\.20\\\\.[12]\\\\..*\"), \"title\", \"host (VPC NIC, HAProxy)\", \"id\", \"10\\\\.20\\\\.1\\\\.10\"))",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "edges",
+          "expr": "sum by (src_address, dst_address) (rate(beyla_network_flow_bytes_total[$__rate_interval]))",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "filter": {
+            "id": "byRefId",
+            "options": "nodes"
+          },
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "Value": "mainstat"
+            }
+          }
+        },
+        {
+          "id": "calculateField",
+          "filter": {
+            "id": "byRefId",
+            "options": "edges"
+          },
+          "options": {
+            "mode": "index",
+            "alias": "id",
+            "replaceFields": false
+          }
+        },
+        {
+          "id": "organize",
+          "filter": {
+            "id": "byRefId",
+            "options": "edges"
+          },
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "src_address": "source",
+              "dst_address": "target",
+              "Value": "mainstat"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "Bps",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "nodes": {
+          "mainStatUnit": "Bps"
+        },
+        "edges": {
+          "mainStatUnit": "Bps"
+        }
+      },
+      "id": 2
+    },
+    {
+      "type": "table",
+      "title": "Flows",
+      "description": "The same flows as a list, busiest first.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 30
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "A",
+          "expr": "sort_desc(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(sum by (src_address, dst_address) (rate(beyla_network_flow_bytes_total[$__rate_interval])), \"from\", \"$1\", \"src_address\", \"(.*)\"), \"from\", \"mgmt service $1\", \"src_address\", \"10\\\\.43\\\\.(.*)\"), \"from\", \"k3s API (service)\", \"src_address\", \"10\\\\.43\\\\.0\\\\.1\"), \"from\", \"mgmt pod $1\", \"src_address\", \"10\\\\.42\\\\.(.*)\"), \"from\", \"mgmt pods' gateway\", \"src_address\", \"10\\\\.42\\\\.0\\\\.1\"), \"from\", \"demo node .$1\", \"src_address\", \"192\\\\.168\\\\.40\\\\.(.*)\"), \"from\", \"demo internal gateway\", \"src_address\", \"192\\\\.168\\\\.40\\\\.201\"), \"from\", \"demo public gateway\", \"src_address\", \"192\\\\.168\\\\.40\\\\.200\"), \"from\", \"demo API\", \"src_address\", \"192\\\\.168\\\\.40\\\\.10\"), \"from\", \"host on br-demo\", \"src_address\", \"192\\\\.168\\\\.40\\\\.1\"), \"from\", \"test node .$1\", \"src_address\", \"192\\\\.168\\\\.30\\\\.(.*)\"), \"from\", \"test internal gateway\", \"src_address\", \"192\\\\.168\\\\.30\\\\.201\"), \"from\", \"test public gateway\", \"src_address\", \"192\\\\.168\\\\.30\\\\.200\"), \"from\", \"test API\", \"src_address\", \"192\\\\.168\\\\.30\\\\.10\"), \"from\", \"host on br-test\", \"src_address\", \"192\\\\.168\\\\.30\\\\.1\"), \"from\", \"shared node .$1\", \"src_address\", \"192\\\\.168\\\\.20\\\\.(.*)\"), \"from\", \"shared internal gateway\", \"src_address\", \"192\\\\.168\\\\.20\\\\.201\"), \"from\", \"shared public gateway\", \"src_address\", \"192\\\\.168\\\\.20\\\\.200\"), \"from\", \"shared API\", \"src_address\", \"192\\\\.168\\\\.20\\\\.10\"), \"from\", \"host on br-shared\", \"src_address\", \"192\\\\.168\\\\.20\\\\.1\"), \"from\", \"Garage\", \"src_address\", \"192\\\\.168\\\\.10\\\\.14\"), \"from\", \"Rancher (agents)\", \"src_address\", \"192\\\\.168\\\\.10\\\\.13\"), \"from\", \"AAP\", \"src_address\", \"192\\\\.168\\\\.10\\\\.12\"), \"from\", \"PostgreSQL\", \"src_address\", \"192\\\\.168\\\\.10\\\\.11\"), \"from\", \"host on br-mgmt\", \"src_address\", \"192\\\\.168\\\\.10\\\\.1\"), \"from\", \"load balancer\", \"src_address\", \"10\\\\.20\\\\.[12]\\\\..*\"), \"from\", \"host (VPC NIC, HAProxy)\", \"src_address\", \"10\\\\.20\\\\.1\\\\.10\"), \"to\", \"$1\", \"dst_address\", \"(.*)\"), \"to\", \"mgmt service $1\", \"dst_address\", \"10\\\\.43\\\\.(.*)\"), \"to\", \"k3s API (service)\", \"dst_address\", \"10\\\\.43\\\\.0\\\\.1\"), \"to\", \"mgmt pod $1\", \"dst_address\", \"10\\\\.42\\\\.(.*)\"), \"to\", \"mgmt pods' gateway\", \"dst_address\", \"10\\\\.42\\\\.0\\\\.1\"), \"to\", \"demo node .$1\", \"dst_address\", \"192\\\\.168\\\\.40\\\\.(.*)\"), \"to\", \"demo internal gateway\", \"dst_address\", \"192\\\\.168\\\\.40\\\\.201\"), \"to\", \"demo public gateway\", \"dst_address\", \"192\\\\.168\\\\.40\\\\.200\"), \"to\", \"demo API\", \"dst_address\", \"192\\\\.168\\\\.40\\\\.10\"), \"to\", \"host on br-demo\", \"dst_address\", \"192\\\\.168\\\\.40\\\\.1\"), \"to\", \"test node .$1\", \"dst_address\", \"192\\\\.168\\\\.30\\\\.(.*)\"), \"to\", \"test internal gateway\", \"dst_address\", \"192\\\\.168\\\\.30\\\\.201\"), \"to\", \"test public gateway\", \"dst_address\", \"192\\\\.168\\\\.30\\\\.200\"), \"to\", \"test API\", \"dst_address\", \"192\\\\.168\\\\.30\\\\.10\"), \"to\", \"host on br-test\", \"dst_address\", \"192\\\\.168\\\\.30\\\\.1\"), \"to\", \"shared node .$1\", \"dst_address\", \"192\\\\.168\\\\.20\\\\.(.*)\"), \"to\", \"shared internal gateway\", \"dst_address\", \"192\\\\.168\\\\.20\\\\.201\"), \"to\", \"shared public gateway\", \"dst_address\", \"192\\\\.168\\\\.20\\\\.200\"), \"to\", \"shared API\", \"dst_address\", \"192\\\\.168\\\\.20\\\\.10\"), \"to\", \"host on br-shared\", \"dst_address\", \"192\\\\.168\\\\.20\\\\.1\"), \"to\", \"Garage\", \"dst_address\", \"192\\\\.168\\\\.10\\\\.14\"), \"to\", \"Rancher (agents)\", \"dst_address\", \"192\\\\.168\\\\.10\\\\.13\"), \"to\", \"AAP\", \"dst_address\", \"192\\\\.168\\\\.10\\\\.12\"), \"to\", \"PostgreSQL\", \"dst_address\", \"192\\\\.168\\\\.10\\\\.11\"), \"to\", \"host on br-mgmt\", \"dst_address\", \"192\\\\.168\\\\.10\\\\.1\"), \"to\", \"load balancer\", \"dst_address\", \"10\\\\.20\\\\.[12]\\\\..*\"), \"to\", \"host (VPC NIC, HAProxy)\", \"dst_address\", \"10\\\\.20\\\\.1\\\\.10\"))",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "indexByName": {
+              "from": 0,
+              "src_address": 1,
+              "to": 2,
+              "dst_address": 3,
+              "Value": 4
+            },
+            "renameByName": {
+              "Value": "bytes/s",
+              "src_address": "from address",
+              "dst_address": "to address"
+            }
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bytes/s"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "Bps"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "sortBy": [
+          {
+            "displayName": "bytes/s",
+            "desc": true
+          }
+        ]
+      },
+      "id": 3
+    }
+  ],
+  "templating": {
+    "list": []
+  }
+}
