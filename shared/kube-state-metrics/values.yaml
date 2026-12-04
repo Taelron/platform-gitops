@@ -4,7 +4,7 @@
 # cluster="shared". Image by digest (the multi-arch index).
 image:
   tag: v2.20.0
-  sha: a8537e69e6604b8424f84ca2b80e531ca7afa5485ced0421cd5c6a7e43c62c7f
+  sha: 42cfe3723a5f058171c627537fb57a3ea0f26e4380fa18555a95cb1a1b4cfc5b
 
 # What the dashboards use, nothing more: no secrets and no configmaps. The
 # chart builds its ClusterRole from this list, and a list on Secrets returns
