@@ -16,7 +16,17 @@
 #   k8s       shorthand for health in shared: namespace and a regex of its
 #             Deployments, StatefulSets and DaemonSets (kube-state-metrics)
 #   planned   true for an asset not built yet
-#   link      where its own page is (a public name or a Grafana dashboard)
+#   link      its own UI or Grafana dashboard
+#   addresses PromQL regexes of the addresses Beyla sees for it (traffic)
+#
+# relations: from, to (an asset key, or internet), type, and the nftables
+# flows they stand for (Platform Design Decisions numbering). Every nftables
+# flow of platform-infra is in a relation or under not_listed.flows.
+#   routes_to   a request goes from one to the other: the zone maps' arrows
+#   depends_on  needs the other to work: the asset page's tables
+#   stores_in   keeps its data in the other
+# rate: pairs of address regexes whose bytes/s (Beyla, both directions)
+# label the arrow.
 
 zones:
   - {key: aws, title: AWS}
@@ -33,6 +43,7 @@ assets:
     type: aws
     layer: edge
     zone: aws
+    addresses: ['10\.20\.[12]\..*']
     # The ALB's health checks reach HAProxy every few seconds.
     health: 'clamp_max(sum(rate(beyla_network_flow_bytes_total{src_address=~"10\\.20\\.[12]\\..*"}[5m])) > 0, 1)'
   - key: s3
@@ -40,11 +51,13 @@ assets:
     type: aws
     layer: data
     zone: aws
+    addresses: ['3\.5\..*']
   - key: host
     title: platform-aws-01 (EC2)
     type: host
     layer: compute
     zone: aws
+    addresses: ['10\.20\.1\.10']
     roles: [base, disks, network]
     health: 'min(up{job="integrations/unix", host="platform-aws-01"})'
     link: /d/rYdddlPWk
@@ -90,6 +103,7 @@ assets:
     type: service
     layer: data
     zone: mgmt
+    addresses: ['192\.168\.10\.11']
     runs_on: host
     roles: [postgresql]
     health: 'min(pg_up{host="platform-aws-01"})'
@@ -99,6 +113,7 @@ assets:
     type: service
     layer: data
     zone: mgmt
+    addresses: ['192\.168\.10\.14']
     runs_on: host
     roles: [garage]
     health: 'clamp_max(sum(namedprocess_namegroup_num_procs{groupname="garage"}), 1)'
@@ -107,6 +122,7 @@ assets:
     type: service
     layer: delivery
     zone: mgmt
+    addresses: ['192\.168\.10\.12']
     runs_on: host
     roles: [aap]
     health: 'max(haproxy_backend_status{state="UP", proxy="be_aap"})'
@@ -116,6 +132,7 @@ assets:
     type: cluster
     layer: compute
     zone: mgmt
+    addresses: ['10\.42\..*']
     runs_on: host
     roles: [k3s_rancher]
     health: 'clamp_max(sum(namedprocess_namegroup_num_procs{groupname="k3s"}), 1)'
@@ -124,6 +141,7 @@ assets:
     type: service
     layer: delivery
     zone: mgmt
+    addresses: ['192\.168\.10\.13']
     runs_on: mgmt
     health: 'max(haproxy_backend_status{state="UP", proxy="be_rancher"})'
     link: https://rancher.mgmt.taelron.com
@@ -140,6 +158,7 @@ assets:
     type: vm
     layer: compute
     zone: shared
+    addresses: ['192\.168\.20\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])']
     runs_on: kvm
     health: 'clamp_max(count(namedprocess_namegroup_num_procs{groupname=~"vm:shared-.*"}), 1)'
   - key: shared
@@ -147,6 +166,7 @@ assets:
     type: cluster
     layer: compute
     zone: shared
+    addresses: ['192\.168\.20\.10']
     runs_on: shared_vm
     health: 'min(up{job="kubelet", cluster="shared"})'
     link: /d/k8s_views_global
@@ -179,6 +199,7 @@ assets:
     type: service
     layer: edge
     zone: shared
+    addresses: ['192\.168\.20\.20[01]']
     runs_on: shared
     apps: [gateway-api, gateway-public, gateway-internal]
     k8s: {namespace: istio-gateways, workloads: '.*'}
@@ -329,6 +350,80 @@ assets:
   - {key: test, title: test cluster, type: cluster, layer: compute, zone: test, runs_on: kvm, planned: true}
   - {key: demo, title: demo cluster, type: cluster, layer: compute, zone: demo, runs_on: kvm, planned: true}
 
+relations:
+  # The request path
+  - {from: internet, to: alb, type: routes_to}
+  - {from: alb, to: haproxy, type: routes_to, flows: [1], rate: [['10\.20\.[12]\..*', '10\.20\.1\.10']]}
+  - {from: haproxy, to: gateways, type: routes_to, flows: [2], rate: [['192\.168\.20\.1', '192\.168\.20\.200']]}
+  - {from: haproxy, to: aap, type: routes_to, flows: [2], rate: [['192\.168\.10\.1', '192\.168\.10\.12']]}
+  - {from: haproxy, to: rancher, type: routes_to, flows: [2]}
+  - {from: gateways, to: keycloak, type: routes_to}
+  - {from: gateways, to: argocd, type: routes_to}
+  - {from: gateways, to: kargo, type: routes_to}
+  - {from: gateways, to: grafana, type: routes_to}
+  - {from: gateways, to: openbao, type: routes_to}
+  - {from: gateways, to: hubble, type: routes_to}
+  - {from: gateways, to: kiali, type: routes_to}
+  # Pushes through the internal gateway (.201)
+  - {from: alloy_host, to: gateways, type: routes_to, flows: [3], rate: [['192\.168\.20\.1', '192\.168\.20\.201']]}
+  - {from: gateways, to: mimir, type: routes_to}
+  - {from: gateways, to: loki, type: routes_to}
+  - {from: alloy_shared, to: mimir, type: depends_on}
+  - {from: alloy_shared, to: loki, type: depends_on}
+  # Delivery and management
+  - {from: rancher_agent, to: rancher, type: routes_to, flows: [5], rate: [['192\.168\.20\..*', '192\.168\.10\.13']]}
+  - {from: cluster_api, to: shared, type: routes_to, flows: [23], rate: [['10\.42\..*', '192\.168\.20\.10']]}
+  - {from: cluster_api, to: kvm, type: depends_on, flows: [22]}
+  - {from: rancher, to: cluster_api, type: depends_on}
+  - {from: argocd, to: test, type: routes_to, flows: [4]}
+  - {from: argocd, to: demo, type: routes_to, flows: [4]}
+  - {from: kargo, to: argocd, type: depends_on}
+  - {from: kargo, to: argo_rollouts, type: depends_on}
+  - {from: aap, to: host, type: depends_on, flows: [18]}
+  - {from: aap, to: shared_vm, type: depends_on, flows: [8]}
+  # Data
+  - {from: shared, to: postgresql, type: depends_on, flows: [6], rate: [['192\.168\.20\..*', '192\.168\.10\.11']]}
+  - {from: mgmt, to: postgresql, type: depends_on, rate: [['192\.168\.10\.1', '192\.168\.10\.11']]}
+  - {from: aap, to: postgresql, type: depends_on}
+  - {from: keycloak, to: postgresql, type: depends_on, flows: [6]}
+  - {from: openbao, to: postgresql, type: depends_on, flows: [6]}
+  - {from: grafana, to: postgresql, type: depends_on, flows: [6]}
+  - {from: mimir, to: garage, type: stores_in, flows: [9], rate: [['192\.168\.20\..*', '192\.168\.10\.14']]}
+  - {from: loki, to: garage, type: stores_in, flows: [9]}
+  - {from: mimir, to: local_path, type: stores_in}
+  - {from: loki, to: local_path, type: stores_in}
+  - {from: postgresql, to: s3, type: stores_in, flows: [12], rate: [['10\.20\.1\.10', '3\.5\..*']]}
+  # Services
+  - {from: grafana, to: mimir, type: depends_on}
+  - {from: grafana, to: loki, type: depends_on}
+  - {from: kiali, to: mimir, type: depends_on}
+  - {from: kiali, to: istio, type: depends_on}
+  - {from: hubble, to: cilium, type: depends_on}
+  - {from: external_secrets, to: openbao, type: depends_on}
+  - {from: cert_manager, to: openbao, type: depends_on}
+  - {from: external_dns, to: bind, type: depends_on, flows: [7]}
+  - {from: shared, to: bind, type: depends_on, flows: [7]}
+  # Sign-in through the platform Keycloak (decision 5)
+  - {from: argocd, to: keycloak, type: depends_on}
+  - {from: kargo, to: keycloak, type: depends_on}
+  - {from: grafana, to: keycloak, type: depends_on}
+  - {from: openbao, to: keycloak, type: depends_on}
+  - {from: hubble, to: keycloak, type: depends_on}
+  - {from: kiali, to: keycloak, type: depends_on}
+  - {from: rancher, to: keycloak, type: depends_on}
+  - {from: aap, to: keycloak, type: depends_on}
+
 not_listed:
   apps:
     root: the app of apps, it holds the others
+  flows:
+    10: a drop, test never reaches demo
+    11: admin SSH to the host
+    13: BIND forwards to the AWS resolver
+    14: time sync and instance metadata
+    15: k3s pods to the k3s API and kubelet, inside the mgmt cluster
+    16: k3s pod to pod, inside the mgmt cluster
+    17: k3s pods to the internet
+    19: node DHCP on its bridge
+    20: node time from the host
+    21: nodes to the internet

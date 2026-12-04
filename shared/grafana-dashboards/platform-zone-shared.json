@@ -1,0 +1,2244 @@
+{
+  "title": "Platform zone: br-shared",
+  "uid": "platform-zone-shared",
+  "description": "The zone br-shared: its map and its assets (catalogue.yaml, TAE-139).",
+  "tags": [
+    "platform",
+    "overview"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "editable": false,
+  "refresh": "1m",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "type": "canvas",
+      "title": "br-shared",
+      "description": "Laid out by layer from catalogue.yaml. A frame is a cluster, around what runs on it. Arrows are routes; their labels are bytes/s over 5 minutes (Beyla). Boxes at the top and bottom are neighbours in other zones. Green healthy, orange degraded, red down, grey not measured. Click a box for its asset page.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "gridPos": {
+        "h": 26,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "health",
+          "expr": "label_replace(min(clamp_max(count(namedprocess_namegroup_num_procs{groupname=~\"vm:shared-.*\"}), 1)), \"asset\", \"shared_vm\", \"\", \"\") or label_replace(min(min(up{job=\"kubelet\", cluster=\"shared\"})), \"asset\", \"shared\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kube-system\", deployment=~\"rke2-.*|kube-vip\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kube-system\", deployment=~\"rke2-.*|kube-vip\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kube-system\", statefulset=~\"rke2-.*|kube-vip\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kube-system\", statefulset=~\"rke2-.*|kube-vip\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kube-system\", daemonset=~\"rke2-.*|kube-vip\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kube-system\", daemonset=~\"rke2-.*|kube-vip\"} > 0)), \"asset\", \"rke2_system\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kube-system\", deployment=~\"cilium|cilium-operator\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kube-system\", deployment=~\"cilium|cilium-operator\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kube-system\", statefulset=~\"cilium|cilium-operator\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kube-system\", statefulset=~\"cilium|cilium-operator\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kube-system\", daemonset=~\"cilium|cilium-operator\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kube-system\", daemonset=~\"cilium|cilium-operator\"} > 0)), \"asset\", \"cilium\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"istio-system\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"istio-system\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"istio-system\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"istio-system\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"istio-system\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"istio-system\", daemonset=~\".*\"} > 0)), \"asset\", \"istio\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"istio-gateways\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"istio-gateways\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"istio-gateways\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"istio-gateways\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"istio-gateways\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"istio-gateways\", daemonset=~\".*\"} > 0)), \"asset\", \"gateways\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"external-dns\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"external-dns\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"external-dns\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"external-dns\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"external-dns\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"external-dns\", daemonset=~\".*\"} > 0)), \"asset\", \"external_dns\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"keycloak\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"keycloak\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"keycloak\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"keycloak\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"keycloak\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"keycloak\", daemonset=~\".*\"} > 0)), \"asset\", \"keycloak\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"openbao\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"openbao\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"openbao\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"openbao\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"openbao\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"openbao\", daemonset=~\".*\"} > 0)), \"asset\", \"openbao\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"external-secrets\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"external-secrets\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"external-secrets\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"external-secrets\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"external-secrets\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"external-secrets\", daemonset=~\".*\"} > 0)), \"asset\", \"external_secrets\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"cert-manager\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"cert-manager\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"cert-manager\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"cert-manager\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"cert-manager\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"cert-manager\", daemonset=~\".*\"} > 0)), \"asset\", \"cert_manager\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"argocd\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"argocd\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"argocd\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"argocd\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"argocd\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"argocd\", daemonset=~\".*\"} > 0)), \"asset\", \"argocd\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kargo\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kargo\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kargo\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kargo\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kargo\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kargo\", daemonset=~\".*\"} > 0)), \"asset\", \"kargo\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"argo-rollouts\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"argo-rollouts\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"argo-rollouts\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"argo-rollouts\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"argo-rollouts\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"argo-rollouts\", daemonset=~\".*\"} > 0)), \"asset\", \"argo_rollouts\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system\", daemonset=~\".*\"} > 0)), \"asset\", \"rancher_agent\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"local-path-storage\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"local-path-storage\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"local-path-storage\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"local-path-storage\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"local-path-storage\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"local-path-storage\", daemonset=~\".*\"} > 0)), \"asset\", \"local_path\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"mimir\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"mimir\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"mimir\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"mimir\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"mimir\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"mimir\", daemonset=~\".*\"} > 0)), \"asset\", \"mimir\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"loki\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"loki\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"loki\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"loki\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"loki\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"loki\", daemonset=~\".*\"} > 0)), \"asset\", \"loki\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"grafana\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"grafana\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"grafana\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"grafana\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"grafana\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"grafana\", daemonset=~\".*\"} > 0)), \"asset\", \"grafana\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"alloy\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"alloy\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"alloy\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"alloy\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"alloy\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"alloy\", daemonset=~\".*\"} > 0)), \"asset\", \"alloy_shared\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kube-state-metrics\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kube-state-metrics\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kube-state-metrics\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kube-state-metrics\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kube-state-metrics\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kube-state-metrics\", daemonset=~\".*\"} > 0)), \"asset\", \"kube_state_metrics\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", deployment=~\"hubble-relay|hubble-ui|oauth2-proxy\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", deployment=~\"hubble-relay|hubble-ui|oauth2-proxy\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", statefulset=~\"hubble-relay|hubble-ui|oauth2-proxy\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", statefulset=~\"hubble-relay|hubble-ui|oauth2-proxy\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", daemonset=~\"hubble-relay|hubble-ui|oauth2-proxy\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", daemonset=~\"hubble-relay|hubble-ui|oauth2-proxy\"} > 0)), \"asset\", \"hubble\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kiali\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kiali\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kiali\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kiali\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kiali\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kiali\", daemonset=~\".*\"} > 0)), \"asset\", \"kiali\", \"\", \"\")",
+          "legendFormat": "{{asset}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "rates",
+          "legendFormat": "{{rel}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "expr": "label_replace((sum(rate(beyla_network_flow_bytes_total{src_address=~\"192\\\\.168\\\\.20\\\\.1\", dst_address=~\"192\\\\.168\\\\.20\\\\.200\"}[5m])) or vector(0)) + (sum(rate(beyla_network_flow_bytes_total{src_address=~\"192\\\\.168\\\\.20\\\\.200\", dst_address=~\"192\\\\.168\\\\.20\\\\.1\"}[5m])) or vector(0)), \"rel\", \"r1\", \"\", \"\") or label_replace((sum(rate(beyla_network_flow_bytes_total{src_address=~\"192\\\\.168\\\\.20\\\\.1\", dst_address=~\"192\\\\.168\\\\.20\\\\.201\"}[5m])) or vector(0)) + (sum(rate(beyla_network_flow_bytes_total{src_address=~\"192\\\\.168\\\\.20\\\\.201\", dst_address=~\"192\\\\.168\\\\.20\\\\.1\"}[5m])) or vector(0)), \"rel\", \"r9\", \"\", \"\") or label_replace((sum(rate(beyla_network_flow_bytes_total{src_address=~\"192\\\\.168\\\\.20\\\\..*\", dst_address=~\"192\\\\.168\\\\.10\\\\.13\"}[5m])) or vector(0)) + (sum(rate(beyla_network_flow_bytes_total{src_address=~\"192\\\\.168\\\\.10\\\\.13\", dst_address=~\"192\\\\.168\\\\.20\\\\..*\"}[5m])) or vector(0)), \"rel\", \"r12\", \"\", \"\")"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.001
+              },
+              {
+                "color": "green",
+                "value": 0.999
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "shared_vm"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "shared node VM: asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=shared_vm",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gateways"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Gateways .200 public, .201 internal: asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=gateways",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "keycloak"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Keycloak (platform sign-in): asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=keycloak",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "openbao"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "OpenBao (secrets, internal CA): asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=openbao",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "argocd"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Argo CD: asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=argocd",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "kargo"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Kargo: asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=kargo",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "mimir"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Mimir (metrics): asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=mimir",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "loki"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Loki (logs): asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=loki",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "grafana"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Grafana: asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=grafana",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "hubble"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Hubble (relay, UI): asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=hubble",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "kiali"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Kiali: asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=kiali",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rke2_system"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "RKE2 system (CoreDNS, metrics, snapshots): asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=rke2_system",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cilium"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Cilium (CNI, load balancer IPs): asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=cilium",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "istio"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Istio ambient: asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=istio",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "external_dns"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "ExternalDNS: asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=external_dns",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "external_secrets"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "External Secrets: asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=external_secrets",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "cert_manager"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "cert-manager: asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=cert_manager",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "argo_rollouts"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Argo Rollouts: asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=argo_rollouts",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "local_path"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "local-path storage: asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=local_path",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "alloy_shared"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Alloy (shared): asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=alloy_shared",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "kube_state_metrics"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "kube-state-metrics: asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=kube_state_metrics",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "rancher_agent"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Rancher agent: asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=rancher_agent",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "r1"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "Bps"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "r9"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "Bps"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "r12"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "Bps"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "inlineEditing": false,
+        "showAdvancedTypes": false,
+        "panZoom": false,
+        "infinitePan": false,
+        "root": {
+          "type": "frame",
+          "name": "root",
+          "elements": [
+            {
+              "type": "rectangle",
+              "name": "frame shared",
+              "config": {
+                "text": {
+                  "fixed": "shared cluster (RKE2)  on shared node VM",
+                  "mode": "fixed"
+                },
+                "align": "left",
+                "valign": "top",
+                "size": 12,
+                "color": {
+                  "fixed": "text"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "field": "shared",
+                  "fixed": "#8e8e8e"
+                },
+                "width": 2,
+                "radius": 6
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 18,
+                "top": 16,
+                "right": 2,
+                "bottom": 16
+              }
+            },
+            {
+              "type": "rectangle",
+              "name": "shared_vm",
+              "config": {
+                "text": {
+                  "fixed": "shared node VM",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "shared_vm"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 3.2,
+                "top": 48.0,
+                "right": 85.2,
+                "bottom": 44.0
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "gateways",
+              "config": {
+                "text": {
+                  "fixed": "Gateways .200 public, .201 internal",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "gateways"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 47.0,
+                "top": 23.2,
+                "right": 31.0,
+                "bottom": 68.8
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "targetName": "keycloak",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#9e9e9e"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  }
+                },
+                {
+                  "source": {
+                    "x": 0,
+                    "y": -1
+                  },
+                  "target": {
+                    "x": 0,
+                    "y": 1
+                  },
+                  "targetName": "argocd",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#9e9e9e"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  }
+                },
+                {
+                  "source": {
+                    "x": 0,
+                    "y": -1
+                  },
+                  "target": {
+                    "x": 0,
+                    "y": 1
+                  },
+                  "targetName": "kargo",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#9e9e9e"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  }
+                },
+                {
+                  "source": {
+                    "x": 0,
+                    "y": -1
+                  },
+                  "target": {
+                    "x": 0,
+                    "y": 1
+                  },
+                  "targetName": "grafana",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#9e9e9e"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  }
+                },
+                {
+                  "source": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "targetName": "openbao",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#9e9e9e"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  }
+                },
+                {
+                  "source": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "targetName": "hubble",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#9e9e9e"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  }
+                },
+                {
+                  "source": {
+                    "x": 1,
+                    "y": 0
+                  },
+                  "target": {
+                    "x": -1,
+                    "y": 0
+                  },
+                  "targetName": "kiali",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#9e9e9e"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  }
+                },
+                {
+                  "source": {
+                    "x": 0,
+                    "y": -1
+                  },
+                  "target": {
+                    "x": 0,
+                    "y": 1
+                  },
+                  "targetName": "mimir",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#9e9e9e"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  }
+                },
+                {
+                  "source": {
+                    "x": 0,
+                    "y": -1
+                  },
+                  "target": {
+                    "x": 0,
+                    "y": 1
+                  },
+                  "targetName": "loki",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#9e9e9e"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "rectangle",
+              "name": "keycloak",
+              "config": {
+                "text": {
+                  "fixed": "Keycloak (platform sign-in)",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "keycloak"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 20.200000000000003,
+                "top": 35.6,
+                "right": 72.46666666666667,
+                "bottom": 56.400000000000006
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "openbao",
+              "config": {
+                "text": {
+                  "fixed": "OpenBao (secrets, internal CA)",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "openbao"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 28.733333333333334,
+                "top": 35.6,
+                "right": 63.93333333333333,
+                "bottom": 56.400000000000006
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "argocd",
+              "config": {
+                "text": {
+                  "fixed": "Argo CD",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "argocd"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 37.266666666666666,
+                "top": 35.6,
+                "right": 55.4,
+                "bottom": 56.400000000000006
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "kargo",
+              "config": {
+                "text": {
+                  "fixed": "Kargo",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "kargo"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 45.800000000000004,
+                "top": 35.6,
+                "right": 46.86666666666666,
+                "bottom": 56.400000000000006
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "mimir",
+              "config": {
+                "text": {
+                  "fixed": "Mimir (metrics)",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "mimir"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 54.333333333333336,
+                "top": 35.6,
+                "right": 38.33333333333333,
+                "bottom": 56.400000000000006
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "loki",
+              "config": {
+                "text": {
+                  "fixed": "Loki (logs)",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "loki"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 62.86666666666667,
+                "top": 35.6,
+                "right": 29.8,
+                "bottom": 56.400000000000006
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "grafana",
+              "config": {
+                "text": {
+                  "fixed": "Grafana",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "grafana"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 71.4,
+                "top": 35.6,
+                "right": 21.266666666666662,
+                "bottom": 56.400000000000006
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "hubble",
+              "config": {
+                "text": {
+                  "fixed": "Hubble (relay, UI)",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "hubble"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 79.93333333333334,
+                "top": 35.6,
+                "right": 12.73333333333333,
+                "bottom": 56.400000000000006
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "kiali",
+              "config": {
+                "text": {
+                  "fixed": "Kiali",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "kiali"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 88.46666666666667,
+                "top": 35.6,
+                "right": 4.199999999999998,
+                "bottom": 56.400000000000006
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "rke2_system",
+              "config": {
+                "text": {
+                  "fixed": "RKE2 system (CoreDNS, metrics, snapshots)",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "rke2_system"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 20.200000000000003,
+                "top": 48.0,
+                "right": 72.46666666666667,
+                "bottom": 44.0
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "cilium",
+              "config": {
+                "text": {
+                  "fixed": "Cilium (CNI, load balancer IPs)",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "cilium"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 28.733333333333334,
+                "top": 48.0,
+                "right": 63.93333333333333,
+                "bottom": 44.0
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "istio",
+              "config": {
+                "text": {
+                  "fixed": "Istio ambient",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "istio"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 37.266666666666666,
+                "top": 48.0,
+                "right": 55.4,
+                "bottom": 44.0
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "external_dns",
+              "config": {
+                "text": {
+                  "fixed": "ExternalDNS",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "external_dns"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 45.800000000000004,
+                "top": 48.0,
+                "right": 46.86666666666666,
+                "bottom": 44.0
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "external_secrets",
+              "config": {
+                "text": {
+                  "fixed": "External Secrets",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "external_secrets"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 54.333333333333336,
+                "top": 48.0,
+                "right": 38.33333333333333,
+                "bottom": 44.0
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "cert_manager",
+              "config": {
+                "text": {
+                  "fixed": "cert-manager",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "cert_manager"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 62.86666666666667,
+                "top": 48.0,
+                "right": 29.8,
+                "bottom": 44.0
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "argo_rollouts",
+              "config": {
+                "text": {
+                  "fixed": "Argo Rollouts",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "argo_rollouts"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 71.4,
+                "top": 48.0,
+                "right": 21.266666666666662,
+                "bottom": 44.0
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "local_path",
+              "config": {
+                "text": {
+                  "fixed": "local-path storage",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "local_path"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 79.93333333333334,
+                "top": 48.0,
+                "right": 12.73333333333333,
+                "bottom": 44.0
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "alloy_shared",
+              "config": {
+                "text": {
+                  "fixed": "Alloy (shared)",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "alloy_shared"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 88.46666666666667,
+                "top": 48.0,
+                "right": 4.199999999999998,
+                "bottom": 44.0
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "kube_state_metrics",
+              "config": {
+                "text": {
+                  "fixed": "kube-state-metrics",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "kube_state_metrics"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 47.0,
+                "top": 60.400000000000006,
+                "right": 31.0,
+                "bottom": 31.599999999999994
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "rancher_agent",
+              "config": {
+                "text": {
+                  "fixed": "Rancher agent",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "rancher_agent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 47.0,
+                "top": 72.8,
+                "right": 31.0,
+                "bottom": 19.200000000000003
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": 0,
+                    "y": -1
+                  },
+                  "target": {
+                    "x": 0,
+                    "y": 1
+                  },
+                  "targetName": "rancher",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#9e9e9e"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "rectangle",
+              "name": "alloy_host",
+              "config": {
+                "text": {
+                  "fixed": "Host: Alloy + Beyla (host)",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "text"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#8e8e8e"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 29.4,
+                "top": 3.0,
+                "right": 50.599999999999994,
+                "bottom": 89.0
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": 0,
+                    "y": -1
+                  },
+                  "target": {
+                    "x": 0,
+                    "y": 1
+                  },
+                  "targetName": "gateways",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#9e9e9e"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "rectangle",
+              "name": "haproxy",
+              "config": {
+                "text": {
+                  "fixed": "Host: HAProxy",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "text"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#8e8e8e"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 50.599999999999994,
+                "top": 3.0,
+                "right": 29.400000000000006,
+                "bottom": 89.0
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": 0,
+                    "y": -1
+                  },
+                  "target": {
+                    "x": 0,
+                    "y": 1
+                  },
+                  "targetName": "gateways",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#9e9e9e"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "rectangle",
+              "name": "rancher",
+              "config": {
+                "text": {
+                  "fixed": "br-mgmt: Rancher Manager",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "text"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#8e8e8e"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 40.0,
+                "top": 89.0,
+                "right": 40.0,
+                "bottom": 3.0
+              },
+              "connections": []
+            },
+            {
+              "type": "metric-value",
+              "name": "rate 1",
+              "config": {
+                "text": {
+                  "field": "r1",
+                  "fixed": "",
+                  "mode": "field"
+                },
+                "align": "left",
+                "valign": "middle",
+                "size": 11,
+                "color": {
+                  "fixed": "text"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 60.099999999999994,
+                "top": 15.600000000000001,
+                "right": 30.900000000000006,
+                "bottom": 81.4
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "rate 9",
+              "config": {
+                "text": {
+                  "field": "r9",
+                  "fixed": "",
+                  "mode": "field"
+                },
+                "align": "left",
+                "valign": "middle",
+                "size": 11,
+                "color": {
+                  "fixed": "text"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 49.5,
+                "top": 15.600000000000001,
+                "right": 41.5,
+                "bottom": 81.4
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "rate 12",
+              "config": {
+                "text": {
+                  "field": "r12",
+                  "fixed": "",
+                  "mode": "field"
+                },
+                "align": "left",
+                "valign": "middle",
+                "size": 11,
+                "color": {
+                  "fixed": "text"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 54.8,
+                "top": 83.4,
+                "right": 36.2,
+                "bottom": 13.599999999999994
+              }
+            }
+          ],
+          "background": {
+            "color": {
+              "fixed": "transparent"
+            }
+          },
+          "border": {
+            "color": {
+              "fixed": "transparent"
+            }
+          }
+        },
+        "tooltip": {
+          "mode": "single",
+          "disableForOneClick": true
+        }
+      },
+      "id": 1
+    },
+    {
+      "type": "table",
+      "title": "Assets in br-shared",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "info",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"shared_vm\", \"\", \"\"), \"title\", \"shared node VM\", \"\", \"\"), \"type\", \"vm\", \"\", \"\"), \"layer\", \"compute\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"KVM / libvirt\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"36013\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"shared\", \"\", \"\"), \"title\", \"shared cluster (RKE2)\", \"\", \"\"), \"type\", \"cluster\", \"\", \"\"), \"layer\", \"compute\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared node VM\", \"\", \"\"), \"ui\", \"/d/k8s_views_global\", \"\", \"\"), \"order\", \"36014\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"rke2_system\", \"\", \"\"), \"title\", \"RKE2 system (CoreDNS, metrics, snapshots)\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"network\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"31015\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"cilium\", \"\", \"\"), \"title\", \"Cilium (CNI, load balancer IPs)\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"network\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"31016\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"istio\", \"\", \"\"), \"title\", \"Istio ambient\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"network\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"https://kiali.shared.taelron.com/kiali\", \"\", \"\"), \"order\", \"31017\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"gateways\", \"\", \"\"), \"title\", \"Gateways .200 public, .201 internal\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"edge\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"30018\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"external_dns\", \"\", \"\"), \"title\", \"ExternalDNS\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"network\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"31019\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"keycloak\", \"\", \"\"), \"title\", \"Keycloak (platform sign-in)\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"identity\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"https://keycloak.shared.taelron.com\", \"\", \"\"), \"order\", \"32020\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"openbao\", \"\", \"\"), \"title\", \"OpenBao (secrets, internal CA)\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"identity\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"https://openbao.shared.taelron.com\", \"\", \"\"), \"order\", \"32021\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"external_secrets\", \"\", \"\"), \"title\", \"External Secrets\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"identity\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"32022\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"cert_manager\", \"\", \"\"), \"title\", \"cert-manager\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"identity\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"32023\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"argocd\", \"\", \"\"), \"title\", \"Argo CD\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"delivery\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"https://argocd.shared.taelron.com\", \"\", \"\"), \"order\", \"33024\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"kargo\", \"\", \"\"), \"title\", \"Kargo\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"delivery\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"https://kargo.shared.taelron.com\", \"\", \"\"), \"order\", \"33025\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"argo_rollouts\", \"\", \"\"), \"title\", \"Argo Rollouts\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"delivery\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"33026\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"rancher_agent\", \"\", \"\"), \"title\", \"Rancher agent\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"delivery\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"33027\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"local_path\", \"\", \"\"), \"title\", \"local-path storage\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"data\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"34028\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"mimir\", \"\", \"\"), \"title\", \"Mimir (metrics)\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"observability\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"35029\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"loki\", \"\", \"\"), \"title\", \"Loki (logs)\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"observability\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"35030\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"grafana\", \"\", \"\"), \"title\", \"Grafana\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"observability\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"https://grafana.shared.taelron.com\", \"\", \"\"), \"order\", \"35031\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"alloy_shared\", \"\", \"\"), \"title\", \"Alloy (shared)\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"observability\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"35032\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"kube_state_metrics\", \"\", \"\"), \"title\", \"kube-state-metrics\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"observability\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"35033\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"hubble\", \"\", \"\"), \"title\", \"Hubble (relay, UI)\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"observability\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"https://hubble.shared.taelron.com\", \"\", \"\"), \"order\", \"35034\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"kiali\", \"\", \"\"), \"title\", \"Kiali\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"observability\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"https://kiali.shared.taelron.com/kiali\", \"\", \"\"), \"order\", \"35035\", \"\", \"\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "health",
+          "expr": "label_replace(min(clamp_max(count(namedprocess_namegroup_num_procs{groupname=~\"vm:shared-.*\"}), 1)), \"asset\", \"shared_vm\", \"\", \"\") or label_replace(min(min(up{job=\"kubelet\", cluster=\"shared\"})), \"asset\", \"shared\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kube-system\", deployment=~\"rke2-.*|kube-vip\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kube-system\", deployment=~\"rke2-.*|kube-vip\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kube-system\", statefulset=~\"rke2-.*|kube-vip\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kube-system\", statefulset=~\"rke2-.*|kube-vip\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kube-system\", daemonset=~\"rke2-.*|kube-vip\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kube-system\", daemonset=~\"rke2-.*|kube-vip\"} > 0)), \"asset\", \"rke2_system\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kube-system\", deployment=~\"cilium|cilium-operator\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kube-system\", deployment=~\"cilium|cilium-operator\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kube-system\", statefulset=~\"cilium|cilium-operator\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kube-system\", statefulset=~\"cilium|cilium-operator\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kube-system\", daemonset=~\"cilium|cilium-operator\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kube-system\", daemonset=~\"cilium|cilium-operator\"} > 0)), \"asset\", \"cilium\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"istio-system\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"istio-system\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"istio-system\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"istio-system\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"istio-system\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"istio-system\", daemonset=~\".*\"} > 0)), \"asset\", \"istio\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"istio-gateways\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"istio-gateways\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"istio-gateways\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"istio-gateways\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"istio-gateways\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"istio-gateways\", daemonset=~\".*\"} > 0)), \"asset\", \"gateways\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"external-dns\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"external-dns\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"external-dns\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"external-dns\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"external-dns\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"external-dns\", daemonset=~\".*\"} > 0)), \"asset\", \"external_dns\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"keycloak\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"keycloak\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"keycloak\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"keycloak\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"keycloak\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"keycloak\", daemonset=~\".*\"} > 0)), \"asset\", \"keycloak\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"openbao\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"openbao\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"openbao\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"openbao\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"openbao\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"openbao\", daemonset=~\".*\"} > 0)), \"asset\", \"openbao\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"external-secrets\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"external-secrets\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"external-secrets\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"external-secrets\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"external-secrets\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"external-secrets\", daemonset=~\".*\"} > 0)), \"asset\", \"external_secrets\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"cert-manager\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"cert-manager\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"cert-manager\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"cert-manager\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"cert-manager\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"cert-manager\", daemonset=~\".*\"} > 0)), \"asset\", \"cert_manager\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"argocd\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"argocd\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"argocd\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"argocd\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"argocd\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"argocd\", daemonset=~\".*\"} > 0)), \"asset\", \"argocd\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kargo\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kargo\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kargo\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kargo\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kargo\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kargo\", daemonset=~\".*\"} > 0)), \"asset\", \"kargo\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"argo-rollouts\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"argo-rollouts\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"argo-rollouts\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"argo-rollouts\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"argo-rollouts\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"argo-rollouts\", daemonset=~\".*\"} > 0)), \"asset\", \"argo_rollouts\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system\", daemonset=~\".*\"} > 0)), \"asset\", \"rancher_agent\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"local-path-storage\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"local-path-storage\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"local-path-storage\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"local-path-storage\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"local-path-storage\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"local-path-storage\", daemonset=~\".*\"} > 0)), \"asset\", \"local_path\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"mimir\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"mimir\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"mimir\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"mimir\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"mimir\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"mimir\", daemonset=~\".*\"} > 0)), \"asset\", \"mimir\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"loki\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"loki\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"loki\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"loki\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"loki\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"loki\", daemonset=~\".*\"} > 0)), \"asset\", \"loki\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"grafana\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"grafana\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"grafana\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"grafana\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"grafana\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"grafana\", daemonset=~\".*\"} > 0)), \"asset\", \"grafana\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"alloy\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"alloy\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"alloy\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"alloy\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"alloy\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"alloy\", daemonset=~\".*\"} > 0)), \"asset\", \"alloy_shared\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kube-state-metrics\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kube-state-metrics\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kube-state-metrics\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kube-state-metrics\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kube-state-metrics\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kube-state-metrics\", daemonset=~\".*\"} > 0)), \"asset\", \"kube_state_metrics\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", deployment=~\"hubble-relay|hubble-ui|oauth2-proxy\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", deployment=~\"hubble-relay|hubble-ui|oauth2-proxy\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", statefulset=~\"hubble-relay|hubble-ui|oauth2-proxy\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", statefulset=~\"hubble-relay|hubble-ui|oauth2-proxy\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", daemonset=~\"hubble-relay|hubble-ui|oauth2-proxy\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", daemonset=~\"hubble-relay|hubble-ui|oauth2-proxy\"} > 0)), \"asset\", \"hubble\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kiali\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kiali\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kiali\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kiali\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kiali\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kiali\", daemonset=~\".*\"} > 0)), \"asset\", \"kiali\", \"\", \"\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "asset",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Value #info": true,
+              "zone": true
+            },
+            "indexByName": {
+              "order": 0,
+              "title": 1,
+              "type": 2,
+              "layer": 3,
+              "runs_on": 4,
+              "Value #health": 5,
+              "ui": 6,
+              "asset": 7
+            },
+            "renameByName": {
+              "title": "asset",
+              "asset": "key",
+              "runs_on": "runs on",
+              "Value #health": "health",
+              "ui": "UI"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "order"
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "order"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "key"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "asset"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open",
+                    "url": "/d/platform-asset/platform-asset?var-asset=${__data.fields.key}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 340
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "UI"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open",
+                    "url": "${__value.raw}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "health"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "planned",
+                        "color": "#5a5a5a",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0.999,
+                      "to": 1,
+                      "result": {
+                        "text": "healthy",
+                        "color": "green",
+                        "index": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0.001,
+                      "to": 0.999,
+                      "result": {
+                        "text": "degraded",
+                        "color": "orange",
+                        "index": 2
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": 0.001,
+                      "result": {
+                        "text": "down",
+                        "color": "red",
+                        "index": 3
+                      }
+                    }
+                  },
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null",
+                      "result": {
+                        "text": "not measured",
+                        "color": "#5a5a5a",
+                        "index": 4
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5a5a5a"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "id": 2
+    }
+  ],
+  "templating": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "Platform catalogue",
+      "type": "link",
+      "url": "/d/platform-catalogue",
+      "icon": "dashboard"
+    }
+  ]
+}
