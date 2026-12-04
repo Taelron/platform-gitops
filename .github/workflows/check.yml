@@ -1,8 +1,12 @@
-# Every pull request: each YAML file parses, and none holds a Secret.
+# Every pull request: each YAML file parses, and none holds a Secret; the
+# architecture map covers every application, role and flow. Every day too,
+# for a role or a flow added in platform-infra.
 name: check
 
 on:
   pull_request:
+  schedule:
+    - cron: "17 5 * * *"
 
 permissions:
   contents: read
@@ -30,3 +34,15 @@ jobs:
                       bad.append(f"{p}: holds a Secret ({d.get('metadata', {}).get('name')})")
           print("\n".join(bad) or "ok")
           sys.exit(1 if bad else 0)
+
+  architecture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: Taelron/platform-infra
+          path: .platform-infra
+          persist-credentials: false
+      - name: Every application, role and flow is on the architecture map
+        run: python shared/grafana-dashboards/check_architecture.py .platform-infra
