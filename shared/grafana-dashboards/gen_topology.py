@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Generate platform-topology.json, the Platform topology dashboard.
+
+    python3 gen_topology.py > platform-topology.json
+
+Edit this file, not the JSON; Argo CD reads only the JSON (kustomization.yaml).
+
+Who talks to whom on the host and its VMs, from Beyla's network flows in the
+host's Alloy (beyla_network_flow_bytes_total: src_address, dst_address,
+src_cidr, dst_cidr), drawn as Grafana node graphs: one by zone, one by
+address. Addresses are named from Platform Design Decisions (Zones, Where
+services listen). Host-to-host traffic over lo is not seen.
+"""
+import json
+
+DS = {"type": "prometheus", "uid": "mimir"}
+RATE = "rate(beyla_network_flow_bytes_total[$__rate_interval])"
+
+# Address -> title, first match wins (PromQL regexes, anchored by label_replace).
+NAMES = [
+    (r"10\.20\.1\.10", "host (VPC NIC, HAProxy)"),
+    (r"10\.20\.[12]\..*", "load balancer"),
+    (r"192\.168\.10\.1", "host on br-mgmt"),
+    (r"192\.168\.10\.11", "PostgreSQL"),
+    (r"192\.168\.10\.12", "AAP"),
+    (r"192\.168\.10\.13", "Rancher (agents)"),
+    (r"192\.168\.10\.14", "Garage"),
+]
+for num, zone in (("20", "shared"), ("30", "test"), ("40", "demo")):
+    NAMES += [
+        (rf"192\.168\.{num}\.1", f"host on br-{zone}"),
+        (rf"192\.168\.{num}\.10", f"{zone} API"),
+        (rf"192\.168\.{num}\.200", f"{zone} public gateway"),
+        (rf"192\.168\.{num}\.201", f"{zone} internal gateway"),
+        (rf"192\.168\.{num}\.(.*)", f"{zone} node .$1"),
+    ]
+NAMES += [
+    (r"10\.42\.0\.1", "mgmt pods' gateway"),
+    (r"10\.42\.(.*)", "mgmt pod $1"),
+    (r"10\.43\.0\.1", "k3s API (service)"),
+    (r"10\.43\.(.*)", "mgmt service $1"),
+]
+
+ZONES = [
+    (r"10\.20\.0\.0/16", "VPC"),
+    (r"192\.168\.10\.0/24", "mgmt (host services)"),
+    (r"192\.168\.20\.0/24", "shared"),
+    (r"192\.168\.30\.0/24", "test"),
+    (r"192\.168\.40\.0/24", "demo"),
+    (r"10\.42\.0\.0/16", "mgmt pods (k3s)"),
+]
+
+
+def titled(expr, src_label, title_label="title"):
+    """Wrap expr with label_replace calls giving title_label from src_label."""
+    out = f'label_replace({expr}, "{title_label}", "$1", "{src_label}", "(.*)")'
+    for regex, title in reversed(NAMES):
+        out = f'label_replace({out}, "{title_label}", "{title}", "{src_label}", "{pq(regex)}")'
+    return out
+
+
+def pq(regex):
+    """A regex inside a PromQL double-quoted string: backslashes doubled."""
+    return regex.replace("\\", "\\\\")
+
+
+def zoned(expr, src_label, title_label="title"):
+    out = f'label_replace({expr}, "{title_label}", "outside", "{src_label}", "")'
+    for regex, title in reversed(ZONES):
+        out = f'label_replace({out}, "{title_label}", "{title}", "{src_label}", "{pq(regex)}")'
+    return out
+
+
+def node_graph(title, desc, src, dst, namer, x, y, w=24, h=16):
+    # Edges: source, target and bytes/s; the row index gives each edge its id.
+    edges = f"sum by ({src}, {dst}) ({RATE})"
+    # Nodes: every address (or zone) seen as a source or a destination.
+    by_src = 'label_replace(sum by (%s) (%s), "id", "$1", "%s", "(.*)")' % (src, RATE, src)
+    by_dst = 'label_replace(sum by (%s) (%s), "id", "$1", "%s", "(.*)")' % (dst, RATE, dst)
+    nodes = "sum by (id, title) (%s or %s)" % (namer(by_src, "id"), namer(by_dst, "id"))
+    return {
+        "type": "nodeGraph",
+        "title": title,
+        "description": desc,
+        "datasource": DS,
+        "gridPos": {"h": h, "w": w, "x": x, "y": y},
+        "targets": [
+            {"datasource": DS, "refId": "nodes", "expr": nodes, "format": "table",
+             "instant": True, "range": False},
+            {"datasource": DS, "refId": "edges", "expr": edges, "format": "table",
+             "instant": True, "range": False},
+        ],
+        "transformations": [
+            {"id": "organize", "filter": {"id": "byRefId", "options": "nodes"},
+             "options": {"excludeByName": {"Time": True},
+                         "renameByName": {"Value": "mainstat"}}},
+            {"id": "calculateField", "filter": {"id": "byRefId", "options": "edges"},
+             "options": {"mode": "index", "alias": "id", "replaceFields": False}},
+            {"id": "organize", "filter": {"id": "byRefId", "options": "edges"},
+             "options": {"excludeByName": {"Time": True},
+                         "renameByName": {src: "source", dst: "target", "Value": "mainstat"}}},
+        ],
+        "fieldConfig": {"defaults": {"unit": "Bps", "decimals": 0}, "overrides": []},
+        "options": {"nodes": {"mainStatUnit": "Bps"}, "edges": {"mainStatUnit": "Bps"}},
+    }
+
+
+def table(title, x, y, w=24, h=12):
+    expr = titled(titled(f"sum by (src_address, dst_address) ({RATE})", "src_address", "from"),
+                  "dst_address", "to")
+    return {
+        "type": "table",
+        "title": title,
+        "description": "The same flows as a list, busiest first.",
+        "datasource": DS,
+        "gridPos": {"h": h, "w": w, "x": x, "y": y},
+        "targets": [{"datasource": DS, "refId": "A", "expr": f"sort_desc({expr})",
+                     "format": "table", "instant": True, "range": False}],
+        "transformations": [
+            {"id": "organize", "options": {
+                "excludeByName": {"Time": True},
+                "indexByName": {"from": 0, "src_address": 1, "to": 2, "dst_address": 3, "Value": 4},
+                "renameByName": {"Value": "bytes/s", "src_address": "from address",
+                                 "dst_address": "to address"}}},
+        ],
+        "fieldConfig": {"defaults": {}, "overrides": [
+            {"matcher": {"id": "byName", "options": "bytes/s"},
+             "properties": [{"id": "unit", "value": "Bps"}, {"id": "decimals", "value": 0}]}]},
+        "options": {"showHeader": True, "sortBy": [{"displayName": "bytes/s", "desc": True}]},
+    }
+
+
+panels = [
+    node_graph("Zones", "Bytes/s between the platform's zones (Platform Design Decisions, Zones).",
+               "src_cidr", "dst_cidr", zoned, 0, 0, h=12),
+    node_graph("Addresses",
+               "Bytes/s between addresses on the host's VM taps, VPC NIC and mgmt pods' bridge, "
+               "named from the Zones table. Host-to-host traffic (over lo) is not seen.",
+               "src_address", "dst_address", titled, 0, 12, h=18),
+    table("Flows", 0, 30),
+]
+for i, p in enumerate(panels, start=1):
+    p["id"] = i
+
+dashboard = {
+    "title": "Platform topology",
+    "uid": "platform-topology",
+    "description": "Who talks to whom on the host and its VMs (Beyla network flows, TAE-139).",
+    "tags": ["platform", "network", "topology"],
+    "timezone": "browser",
+    "schemaVersion": 39,
+    "editable": False,
+    "refresh": "1m",
+    "time": {"from": "now-15m", "to": "now"},
+    "panels": panels,
+    "templating": {"list": []},
+}
+print(json.dumps(dashboard, indent=2))
