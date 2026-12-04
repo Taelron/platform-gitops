@@ -1,5 +1,11 @@
 # argocd.shared.taelron.com through the public gateway (ALB, HAProxy, .200)
 # to argocd-server's HTTP port (server.insecure: the gateway ends TLS).
+#
+# Password sign-in (POST /api/v1/session) is refused here: from the internet
+# people sign in only through Keycloak, with MFA (decisions 4 and 5). The
+# local admin, Argo CD's break-glass for when Keycloak is down, is used from
+# inside the cluster (kubectl port-forward from the host), never through the
+# public name. Keycloak sign-in uses /auth/login and /auth/callback.
 apiVersion: networking.istio.io/v1
 kind: VirtualService
 metadata:
@@ -9,7 +15,15 @@ spec:
   hosts: [argocd.shared.taelron.com]
   gateways: [istio-gateways/public]
   http:
-    - route:
+    - name: no-password-sign-in
+      match:
+        - uri: {exact: /api/v1/session}
+          method: {exact: POST}
+      directResponse:
+        status: 403
+        body: {string: "Sign in through Keycloak.\n"}
+    - name: argocd-server
+      route:
         - destination:
             host: argocd-server.argocd.svc.cluster.local
             port: {number: 80}
