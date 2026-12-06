@@ -1,0 +1,41 @@
+# Istio 1.30.8 in shared, ambient mode (TAE-139). Retries until what it
+# depends on is ready (CRDs, istiod).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gateway-internal
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://istio-release.storage.googleapis.com/charts
+      chart: gateway
+      targetRevision: 1.30.8
+      helm:
+        releaseName: gateway-internal
+        valueFiles:
+          - $values/shared/istio/gateway-internal.yaml
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: main
+      ref: values
+    # Its HTTPS listener and certificate.
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: main
+      path: shared/gateway-internal
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: istio-gateways
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 10m
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+      - RespectIgnoreDifferences=true

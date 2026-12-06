@@ -1,0 +1,145 @@
+# Grafana 13.3.2 (grafana-community chart 14.6.1) in shared (decision 20):
+# metrics from Mimir and logs from Loki, its own data in PostgreSQL grafana
+# on the host (decision 7). Public name grafana.shared.taelron.com through
+# the public gateway, sign-in through the platform Keycloak (decisions 4 and
+# 5); route and client secret in shared/grafana-secret.
+image:
+  tag: 13.3.2-distroless
+  sha: d9425e704fa9dff189966b827fbc9b63befc5b443999c7b82193f1b1a73c74f7
+
+replicas: 1
+
+# Local admin, from OpenBao through External Secrets: Grafana needs one, but
+# it cannot sign in (login form and basic auth off); people sign in through
+# Keycloak.
+admin:
+  existingSecret: grafana-admin
+  userKey: admin-user
+  passwordKey: admin-password
+
+# No volume: dashboards, users and settings live in PostgreSQL.
+persistence:
+  enabled: false
+
+envFromSecrets:
+  - name: grafana-database
+  # GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET, from OpenBao keycloak/clients/grafana.
+  - name: grafana-oidc
+
+grafana.ini:
+  database:
+    type: postgres
+    host: 192.168.10.11:5432
+    name: grafana
+    user: grafana
+    # The password comes from GF_DATABASE_PASSWORD (Secret grafana-database).
+    ssl_mode: require
+  server:
+    root_url: https://grafana.shared.taelron.com
+  # Sign-in only through the platform Keycloak, realm platform (decision 5).
+  # Role from the groups claim: platform-admins Admin, platform-viewers
+  # Viewer (decision 4); anyone else is refused.
+  auth:
+    disable_login_form: true
+    oauth_auto_login: true
+    signout_redirect_url: https://keycloak.shared.taelron.com/realms/platform/protocol/openid-connect/logout?client_id=grafana&post_logout_redirect_uri=https%3A%2F%2Fgrafana.shared.taelron.com%2Flogin
+  # No basic auth on the API either: the local admin's password would
+  # otherwise sign in from the internet without MFA. Data sources and
+  # settings come from files; automation, if any, uses service account tokens.
+  auth.basic:
+    enabled: false
+  auth.generic_oauth:
+    enabled: true
+    name: Keycloak
+    allow_sign_up: true
+    client_id: grafana
+    scopes: openid profile email groups
+    use_pkce: true
+    auth_url: https://keycloak.shared.taelron.com/realms/platform/protocol/openid-connect/auth
+    token_url: https://keycloak.shared.taelron.com/realms/platform/protocol/openid-connect/token
+    api_url: https://keycloak.shared.taelron.com/realms/platform/protocol/openid-connect/userinfo
+    email_attribute_path: email
+    login_attribute_path: preferred_username
+    name_attribute_path: name
+    groups_attribute_path: groups
+    role_attribute_path: "contains(groups[*], 'platform-admins') && 'Admin' || contains(groups[*], 'platform-viewers') && 'Viewer'"
+    role_attribute_strict: true
+  analytics:
+    reporting_enabled: false
+    check_for_updates: false
+    check_for_plugin_updates: false
+  news:
+    news_feed_enabled: false
+
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Mimir
+        uid: mimir
+        type: prometheus
+        url: http://mimir.mimir.svc.cluster.local:8080/prometheus
+        access: proxy
+        isDefault: true
+        # Every Alloy scrapes every 60 s: dashboards using $__rate_interval
+        # then get windows of 4 minutes, not 1 minute with a single sample.
+        jsonData:
+          timeInterval: 60s
+      - name: Loki
+        uid: loki
+        type: loki
+        url: http://loki.loki.svc.cluster.local:3100
+        access: proxy
+
+# Dashboards as code (TAE-139, capacity), all from JSON files in Git
+# (shared/grafana-dashboards): ours in folder Platform, the community's at
+# pinned grafana.com revisions in folder Community, Hubble's in folder
+# Network, the host's PostgreSQL and BIND in folder Host. Nothing is
+# downloaded at start. disableDeletion: false, so a dashboard removed from
+# Git is removed from Grafana (with true, Grafana kept it, unprovisioned).
+# The UI cannot change them (editable: false).
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+      - name: platform
+        folder: Platform
+        type: file
+        disableDeletion: false
+        editable: false
+        options:
+          path: /var/lib/grafana/dashboards/platform
+      - name: community
+        folder: Community
+        type: file
+        disableDeletion: false
+        editable: false
+        options:
+          path: /var/lib/grafana/dashboards/community
+      - name: network
+        folder: Network
+        type: file
+        disableDeletion: false
+        editable: false
+        options:
+          path: /var/lib/grafana/dashboards/network
+      - name: host
+        folder: Host
+        type: file
+        disableDeletion: false
+        editable: false
+        options:
+          path: /var/lib/grafana/dashboards/host
+
+dashboardsConfigMaps:
+  platform: grafana-dashboards-platform
+  community: grafana-dashboards-community
+  network: grafana-dashboards-network
+  host: grafana-dashboards-host
+
+testFramework:
+  enabled: false
+
+resources:
+  requests: {cpu: 100m, memory: 256Mi}
+  limits: {memory: 1Gi}

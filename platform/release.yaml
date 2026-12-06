@@ -1,0 +1,27 @@
+# The platform release's numbers (PO decision of 6 December 2026, TAE-139):
+# RKE2, each chart's version, each image digest of test and demo. Nothing
+# else lives here, and nowhere else holds these numbers.
+#
+# A change is a pull request; merging it releases nothing. A release is cut
+# by hand: Actions -> release -> Run workflow (version empty = the next for
+# this month). It tags main as platform-<YYYY.M.N> and creates the GitHub
+# Release; Kargo's Warehouse platform delivers that tag to test, then demo,
+# and writes "release: <YYYY.M.N>" into the stage branch's copy of this file.
+
+# The version is the release tag, never written here: Kargo's promotion
+# replaces "unreleased" with it in the stage branch's copy (its yaml-update
+# step can only change a key that exists).
+release: 2026.12.3
+
+# RKE2 of the test and demo clusters: stage_apply.yml (platform-infra) sets
+# it on the RKE2ControlPlane of clusters/<stage>.
+rke2: v1.36.6+rke2r1
+
+# Per chart of the catalogue (platform/apps/values.yaml): its exact version,
+# and the values that pin its images by digest.
+charts:
+  kube-state-metrics:
+    version: 9.1.1
+    image:
+      tag: v2.20.0
+      sha: 42cfe3723a5f058171c627537fb57a3ea0f26e4380fa18555a95cb1a1b4cfc5b

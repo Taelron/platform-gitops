@@ -1,0 +1,460 @@
+# The platform's assets: what gen_catalogue.py lists in the dashboard
+# "Platform catalogue" (folder Platform), the home of the platform's
+# overview. Level 0 of three: this catalogue, then one map per zone, then
+# one page per asset.
+#
+# Every Argo CD application in shared/apps/ and every Ansible role of
+# platform-infra is an asset here, or named under not_listed with a reason:
+# check_catalogue.py fails a pull request otherwise.
+#
+# Fields:
+#   type      zone, host, vm, cluster, service, aws
+#   layer     edge, network, identity, delivery, data, observability, compute
+#   zone      the zone it sits in (a zone key)
+#   runs_on   the asset it runs on (an asset key)
+#   health    PromQL: 1 healthy, below 1 degraded, 0 down; none: not measured
+#   k8s       shorthand for health in shared: namespace and a regex of its
+#             Deployments, StatefulSets and DaemonSets (kube-state-metrics)
+#   planned   true for an asset not built yet
+#   link      its own UI or Grafana dashboard
+#   addresses PromQL regexes of the addresses Beyla sees for it (traffic)
+#   procs     the host's process groups that are this asset (Alloy's process
+#             exporter, namedprocess)
+#
+# The panel "Not on the map" of the catalogue lists what runs but is no
+# asset: a namespace of shared (k8s), a process group of the host (procs), a
+# private address Beyla sees (addresses), each not under not_listed.
+#
+# relations: from, to (an asset key, or internet), type, and the nftables
+# flows they stand for (Platform Design Decisions numbering). Every nftables
+# flow of platform-infra is in a relation or under not_listed.flows.
+#   routes_to   a request goes from one to the other: the zone maps' arrows
+#   depends_on  needs the other to work: the asset page's tables
+#   stores_in   keeps its data in the other
+# rate: pairs of address regexes whose bytes/s (Beyla, both directions)
+# label the arrow.
+
+zones:
+  - {key: aws, title: AWS}
+  - {key: host, title: Host}
+  - {key: mgmt, title: br-mgmt}
+  - {key: shared, title: br-shared}
+  - {key: test, title: br-test}
+  - {key: demo, title: br-demo}
+
+assets:
+  # AWS
+  - key: alb
+    title: Load balancer (ALB)
+    type: aws
+    layer: edge
+    zone: aws
+    addresses: ['10\.20\.[12]\..*']
+    # The ALB's health checks reach HAProxy every few seconds.
+    health: 'clamp_max(sum(rate(beyla_network_flow_bytes_total{src_address=~"10\\.20\\.[12]\\..*"}[5m])) > 0, 1)'
+  - key: s3
+    title: S3 backups
+    type: aws
+    layer: data
+    zone: aws
+    addresses: ['3\.5\..*']
+  - key: host
+    title: platform-aws-01 (EC2)
+    type: host
+    layer: compute
+    zone: aws
+    addresses: ['10\.20\.1\.10']
+    roles: [base, disks, network]
+    health: 'min(up{job="integrations/unix", host="platform-aws-01"})'
+    link: /d/rYdddlPWk
+
+  # On the host
+  - key: haproxy
+    title: HAProxy
+    type: service
+    layer: edge
+    zone: host
+    procs: ['user:haproxy']
+    runs_on: host
+    roles: [haproxy]
+    health: 'min(haproxy_backend_status{state="UP", proxy!~"be_test|be_demo|be_unknown"})'
+  - key: bind
+    title: BIND
+    type: service
+    layer: network
+    zone: host
+    procs: ['user:named']
+    runs_on: host
+    roles: [bind]
+    health: 'min(bind_up{host="platform-aws-01"})'
+    link: /d/bind9-exporter
+  - key: alloy_host
+    title: Alloy + Beyla (host)
+    type: service
+    layer: observability
+    zone: host
+    procs: ['user:alloy']
+    runs_on: host
+    roles: [alloy]
+    health: 'min(up{job="integrations/unix", host="platform-aws-01"})'
+  - key: kvm
+    title: KVM / libvirt
+    type: service
+    layer: compute
+    zone: host
+    procs: ['vm:.*', 'user:dnsmasq', 'user:caplv']
+    runs_on: host
+    roles: [kvm]
+    health: 'clamp_max(count(namedprocess_namegroup_num_procs{groupname=~"vm:.*"}), 1)'
+
+  # br-mgmt
+  - key: postgresql
+    title: PostgreSQL 15
+    type: service
+    layer: data
+    zone: mgmt
+    procs: [postgresql]
+    addresses: ['192\.168\.10\.11']
+    runs_on: host
+    roles: [postgresql]
+    health: 'min(pg_up{host="platform-aws-01"})'
+    link: /d/000000039
+  - key: garage
+    title: Garage (object storage)
+    type: service
+    layer: data
+    zone: mgmt
+    procs: [garage]
+    addresses: ['192\.168\.10\.14']
+    runs_on: host
+    roles: [garage]
+    health: 'clamp_max(sum(namedprocess_namegroup_num_procs{groupname="garage"}), 1)'
+  - key: aap
+    title: AAP 2.7
+    type: service
+    layer: delivery
+    zone: mgmt
+    procs: ['user:aap']
+    addresses: ['192\.168\.10\.12']
+    runs_on: host
+    roles: [aap]
+    health: 'max(haproxy_backend_status{state="UP", proxy="be_aap"})'
+    link: https://aap.shared.taelron.com
+  - key: mgmt
+    title: mgmt cluster (k3s)
+    type: cluster
+    layer: compute
+    zone: mgmt
+    procs: [k3s]
+    addresses: ['10\.4[23]\..*']
+    runs_on: host
+    roles: [k3s_rancher]
+    health: 'clamp_max(sum(namedprocess_namegroup_num_procs{groupname="k3s"}), 1)'
+  - key: rancher
+    title: Rancher Manager
+    type: service
+    layer: delivery
+    zone: mgmt
+    addresses: ['192\.168\.10\.13']
+    runs_on: mgmt
+    health: 'max(haproxy_backend_status{state="UP", proxy="be_rancher"})'
+    link: https://rancher.mgmt.taelron.com
+  - key: cluster_api
+    title: Cluster API (Turtles, CAPRKE2, CAPLV)
+    type: service
+    layer: compute
+    zone: mgmt
+    runs_on: mgmt
+
+  # br-shared
+  - key: shared_vm
+    title: shared node VM
+    type: vm
+    layer: compute
+    zone: shared
+    addresses: ['192\.168\.20\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])']
+    runs_on: kvm
+    health: 'clamp_max(count(namedprocess_namegroup_num_procs{groupname=~"vm:shared-.*"}), 1)'
+  - key: shared
+    title: shared cluster (RKE2)
+    type: cluster
+    layer: compute
+    zone: shared
+    addresses: ['192\.168\.20\.10']
+    runs_on: shared_vm
+    health: 'min(up{job="kubelet", cluster="shared"})'
+    link: /d/k8s_views_global
+  - key: rke2_system
+    title: RKE2 system (CoreDNS, metrics, snapshots)
+    type: service
+    layer: network
+    zone: shared
+    runs_on: shared
+    k8s: {namespace: kube-system, workloads: 'rke2-.*|kube-vip'}
+  - key: cilium
+    title: Cilium (CNI, load balancer IPs)
+    type: service
+    layer: network
+    zone: shared
+    runs_on: shared
+    apps: [cilium, cilium-lb]
+    k8s: {namespace: 'kube-system|cilium-secrets', workloads: 'cilium|cilium-operator'}
+  - key: istio
+    title: Istio ambient
+    type: service
+    layer: network
+    zone: shared
+    runs_on: shared
+    apps: [istio-base, istio-cni, istiod, ztunnel]
+    k8s: {namespace: istio-system, workloads: '.*'}
+    link: https://kiali.shared.taelron.com/kiali
+  - key: gateways
+    title: Gateways .200 public, .201 internal
+    type: service
+    layer: edge
+    zone: shared
+    addresses: ['192\.168\.20\.20[01]']
+    runs_on: shared
+    apps: [gateway-api, gateway-public, gateway-internal]
+    k8s: {namespace: istio-gateways, workloads: '.*'}
+  - key: external_dns
+    title: ExternalDNS
+    type: service
+    layer: network
+    zone: shared
+    runs_on: shared
+    apps: [external-dns]
+    k8s: {namespace: external-dns, workloads: '.*'}
+  - key: keycloak
+    title: Keycloak (platform sign-in)
+    type: service
+    layer: identity
+    zone: shared
+    runs_on: shared
+    apps: [keycloak, keycloak-operator]
+    k8s: {namespace: keycloak, workloads: '.*'}
+    link: https://keycloak.shared.taelron.com
+  - key: openbao
+    title: OpenBao (secrets, internal CA)
+    type: service
+    layer: identity
+    zone: shared
+    runs_on: shared
+    apps: [openbao]
+    k8s: {namespace: openbao, workloads: '.*'}
+    link: https://openbao.shared.taelron.com
+  - key: external_secrets
+    title: External Secrets
+    type: service
+    layer: identity
+    zone: shared
+    runs_on: shared
+    apps: [external-secrets]
+    k8s: {namespace: external-secrets, workloads: '.*'}
+  - key: cert_manager
+    title: cert-manager
+    type: service
+    layer: identity
+    zone: shared
+    runs_on: shared
+    apps: [cert-manager]
+    k8s: {namespace: cert-manager, workloads: '.*'}
+  - key: argocd
+    title: Argo CD
+    type: service
+    layer: delivery
+    zone: shared
+    runs_on: shared
+    apps: [argocd]
+    k8s: {namespace: argocd, workloads: '.*'}
+    link: https://argocd.shared.taelron.com
+  - key: kargo
+    title: Kargo
+    type: service
+    layer: delivery
+    zone: shared
+    runs_on: shared
+    apps: [kargo, kargo-platform]
+    k8s: {namespace: 'kargo|kargo-shared-resources|kargo-system-resources', workloads: '.*'}
+    link: https://kargo.shared.taelron.com
+  - key: argo_rollouts
+    title: Argo Rollouts
+    type: service
+    layer: delivery
+    zone: shared
+    runs_on: shared
+    apps: [argo-rollouts]
+    k8s: {namespace: argo-rollouts, workloads: '.*'}
+  - key: rancher_agent
+    title: Rancher agent
+    type: service
+    layer: delivery
+    zone: shared
+    runs_on: shared
+    k8s: {namespace: 'cattle-system|cattle-fleet-system|cattle-impersonation-system', workloads: '.*'}
+  - key: local_path
+    title: local-path storage
+    type: service
+    layer: data
+    zone: shared
+    runs_on: shared
+    apps: [local-path]
+    k8s: {namespace: local-path-storage, workloads: '.*'}
+  - key: mimir
+    title: Mimir (metrics)
+    type: service
+    layer: observability
+    zone: shared
+    runs_on: shared
+    apps: [mimir]
+    k8s: {namespace: mimir, workloads: '.*'}
+  - key: loki
+    title: Loki (logs)
+    type: service
+    layer: observability
+    zone: shared
+    runs_on: shared
+    apps: [loki]
+    k8s: {namespace: loki, workloads: '.*'}
+  - key: grafana
+    title: Grafana
+    type: service
+    layer: observability
+    zone: shared
+    runs_on: shared
+    apps: [grafana]
+    k8s: {namespace: grafana, workloads: '.*'}
+    link: https://grafana.shared.taelron.com
+  - key: alloy_shared
+    title: Alloy (shared)
+    type: service
+    layer: observability
+    zone: shared
+    runs_on: shared
+    apps: [alloy]
+    k8s: {namespace: alloy, workloads: '.*'}
+  - key: kube_state_metrics
+    title: kube-state-metrics
+    type: service
+    layer: observability
+    zone: shared
+    runs_on: shared
+    apps: [kube-state-metrics]
+    k8s: {namespace: kube-state-metrics, workloads: '.*'}
+  - key: hubble
+    title: Hubble (relay, UI)
+    type: service
+    layer: observability
+    zone: shared
+    runs_on: shared
+    apps: [hubble-ui]
+    k8s: {namespace: 'kube-system|hubble-ui', workloads: 'hubble-relay|hubble-ui|oauth2-proxy'}
+    link: https://hubble.shared.taelron.com
+  - key: kiali
+    title: Kiali
+    type: service
+    layer: observability
+    zone: shared
+    runs_on: shared
+    apps: [kiali]
+    k8s: {namespace: kiali, workloads: '.*'}
+    link: https://kiali.shared.taelron.com/kiali
+
+  # Not built yet
+  - {key: test, title: test cluster, type: cluster, layer: compute, zone: test, runs_on: kvm, planned: true, apps: [platform-test]}
+  - {key: demo, title: demo cluster, type: cluster, layer: compute, zone: demo, runs_on: kvm, planned: true, apps: [platform-demo]}
+
+relations:
+  # The request path
+  - {from: internet, to: alb, type: routes_to}
+  - {from: alb, to: haproxy, type: routes_to, flows: [1], rate: [['10\.20\.[12]\..*', '10\.20\.1\.10']]}
+  - {from: haproxy, to: gateways, type: routes_to, flows: [2], rate: [['192\.168\.20\.1', '192\.168\.20\.200']]}
+  - {from: haproxy, to: aap, type: routes_to, flows: [2], rate: [['192\.168\.10\.1', '192\.168\.10\.12']]}
+  - {from: haproxy, to: rancher, type: routes_to, flows: [2]}
+  - {from: gateways, to: keycloak, type: routes_to}
+  - {from: gateways, to: argocd, type: routes_to}
+  - {from: gateways, to: kargo, type: routes_to}
+  - {from: gateways, to: grafana, type: routes_to}
+  - {from: gateways, to: openbao, type: routes_to}
+  - {from: gateways, to: hubble, type: routes_to}
+  - {from: gateways, to: kiali, type: routes_to}
+  # Pushes through the internal gateway (.201)
+  - {from: alloy_host, to: gateways, type: routes_to, flows: [3], rate: [['192\.168\.20\.1', '192\.168\.20\.201']]}
+  - {from: gateways, to: mimir, type: routes_to}
+  - {from: gateways, to: loki, type: routes_to}
+  - {from: alloy_shared, to: mimir, type: depends_on}
+  - {from: alloy_shared, to: loki, type: depends_on}
+  # Delivery and management
+  - {from: rancher_agent, to: rancher, type: routes_to, flows: [5], rate: [['192\.168\.20\..*', '192\.168\.10\.13']]}
+  - {from: cluster_api, to: shared, type: routes_to, flows: [23], rate: [['10\.42\..*', '192\.168\.20\.10']]}
+  - {from: cluster_api, to: kvm, type: depends_on, flows: [22]}
+  - {from: rancher, to: cluster_api, type: depends_on}
+  - {from: argocd, to: test, type: routes_to, flows: [4]}
+  - {from: argocd, to: demo, type: routes_to, flows: [4]}
+  - {from: kargo, to: argocd, type: depends_on}
+  - {from: kargo, to: argo_rollouts, type: depends_on}
+  - {from: kargo, to: aap, type: depends_on, flows: [25], rate: [['192\.168\.20\..*', '192\.168\.10\.12']]}
+  - {from: aap, to: host, type: depends_on, flows: [18]}
+  - {from: aap, to: shared_vm, type: depends_on, flows: [8]}
+  # Data
+  - {from: shared, to: postgresql, type: depends_on, flows: [6], rate: [['192\.168\.20\..*', '192\.168\.10\.11']]}
+  - {from: mgmt, to: postgresql, type: depends_on, rate: [['192\.168\.10\.1', '192\.168\.10\.11']]}
+  - {from: aap, to: postgresql, type: depends_on}
+  - {from: keycloak, to: postgresql, type: depends_on, flows: [6]}
+  - {from: openbao, to: postgresql, type: depends_on, flows: [6]}
+  - {from: grafana, to: postgresql, type: depends_on, flows: [6]}
+  - {from: mimir, to: garage, type: stores_in, flows: [9], rate: [['192\.168\.20\..*', '192\.168\.10\.14']]}
+  - {from: loki, to: garage, type: stores_in, flows: [9]}
+  - {from: mimir, to: local_path, type: stores_in}
+  - {from: loki, to: local_path, type: stores_in}
+  - {from: postgresql, to: s3, type: stores_in, flows: [12], rate: [['10\.20\.1\.10', '3\.5\..*']]}
+  # Services
+  - {from: grafana, to: mimir, type: depends_on}
+  - {from: grafana, to: loki, type: depends_on}
+  - {from: kiali, to: mimir, type: depends_on}
+  - {from: kiali, to: istio, type: depends_on}
+  - {from: hubble, to: cilium, type: depends_on}
+  - {from: external_secrets, to: openbao, type: depends_on}
+  - {from: cert_manager, to: openbao, type: depends_on}
+  - {from: external_dns, to: bind, type: depends_on, flows: [7]}
+  - {from: shared, to: bind, type: depends_on, flows: [7]}
+  # Sign-in through the platform Keycloak (decision 5)
+  - {from: argocd, to: keycloak, type: depends_on}
+  - {from: kargo, to: keycloak, type: depends_on}
+  - {from: grafana, to: keycloak, type: depends_on}
+  - {from: openbao, to: keycloak, type: depends_on}
+  - {from: hubble, to: keycloak, type: depends_on}
+  - {from: kiali, to: keycloak, type: depends_on}
+  - {from: rancher, to: keycloak, type: depends_on}
+  - {from: aap, to: keycloak, type: depends_on}
+
+not_listed:
+  apps:
+    root: the app of apps, it holds the others
+  flows:
+    10: a drop, test never reaches demo
+    11: admin SSH to the host
+    13: BIND forwards to the AWS resolver
+    14: time sync and instance metadata
+    15: k3s pods to the k3s API and kubelet, inside the mgmt cluster
+    16: k3s pod to pod, inside the mgmt cluster
+    17: k3s pods to the internet
+    19: node DHCP on its bridge
+    20: node time from the host
+    21: nodes to the internet
+  namespaces:
+    default: Kubernetes' own
+    kube-public: Kubernetes' own
+    kube-node-lease: Kubernetes' own
+  procs:
+    - 'user:root'
+    - 'user:ec2-user'
+    - 'user:[0-9]+'
+    - 'user:(chrony|dbus|polkitd|rpc|nobody|systemd-.*)'
+  # Addresses Beyla sees that are not services: the host's own and AWS's.
+  addresses:
+    - '169\.254\..*'
+    - '10\.20\.0\.2'
+    - '192\.168\.10\.1'
+    - '192\.168\.(20|30|40)\.1'
+    - '10\.20\.1\.[0-9]+'

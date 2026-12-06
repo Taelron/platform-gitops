@@ -1,0 +1,38 @@
+# cert-manager in shared (decision 22): its issuer becomes OpenBao, the
+# internal CA, once OpenBao runs. The same version as mgmt.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://charts.jetstack.io
+      chart: cert-manager
+      targetRevision: v1.21.3
+      helm:
+        releaseName: cert-manager
+        valueFiles:
+          - $values/shared/cert-manager/values.yaml
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: main
+      ref: values
+    # OpenBao as its source (platform-infra writes the OpenBao side).
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: main
+      path: shared/openbao-clients/cert-manager
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # In Istio's ambient mesh: OpenBao accepts only mTLS (STRICT).
+    managedNamespaceMetadata:
+      labels:
+        istio.io/dataplane-mode: ambient
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

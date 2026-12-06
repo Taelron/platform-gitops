@@ -1,0 +1,6 @@
+# Stage test (Zones: br-test). Argo CD in shared reaches its API through
+# flow 4; the cluster Secret argocd/cluster-test is written by
+# platform-infra's stage_apply.yml.
+stage: test
+server: https://192.168.30.10:6443
+revision: stage/test

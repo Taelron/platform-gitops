@@ -1,0 +1,19 @@
+# The gateway addresses of shared: Cilium LB IPAM gives them, Cilium's L2
+# announcements answer ARP for them on br-shared (decision 27).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cilium-lb
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Taelron/platform-gitops.git
+    targetRevision: main
+    path: shared/cilium-lb
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

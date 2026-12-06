@@ -1,0 +1,34 @@
+# Argo CD manages itself (Runbook row 26): the same chart, version and values
+# platform-infra installed it with. A version bump is a commit here.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: https://argoproj.github.io/argo-helm
+      chart: argo-cd
+      targetRevision: 10.20.0
+      helm:
+        releaseName: argocd
+        valueFiles:
+          - $values/shared/argocd/values.yaml
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: main
+      ref: values
+    # Its Keycloak client secret and its public route.
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: main
+      path: shared/argocd-extra
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      # Argo CD's CRDs are larger than client-side apply's annotation limit.
+      - ServerSideApply=true

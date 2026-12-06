@@ -1,0 +1,35 @@
+# oauth2-proxy v7.15.6 (chart 10.7.4) in front of Hubble UI, which has no
+# login. Signs people in through the platform Keycloak, realm platform,
+# client hubble (PKCE), and lets only the two platform groups through.
+# Image by digest (quay.io, multi-arch index).
+image:
+  registry: quay.io
+  repository: oauth2-proxy/oauth2-proxy
+  tag: v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
+
+# client-id, client-secret and cookie-secret, from OpenBao
+# (shared/hubble-ui-extra, ExternalSecret oauth2-proxy-keycloak).
+config:
+  existingSecret: oauth2-proxy-keycloak
+  # The upstream here, not as a flag: the chart's default file names
+  # file:///dev/null.
+  configFile: |-
+    email_domains = ["*"]
+    upstreams = ["http://hubble-ui.kube-system.svc.cluster.local:80"]
+
+extraArgs:
+  provider: keycloak-oidc
+  oidc-issuer-url: https://keycloak.shared.taelron.com/realms/platform
+  redirect-url: https://hubble.shared.taelron.com/oauth2/callback
+  code-challenge-method: S256
+  allowed-group: platform-admins,platform-viewers
+  scope: openid profile email groups
+  cookie-secure: "true"
+  cookie-samesite: lax
+  reverse-proxy: "true"
+  skip-provider-button: "true"
+  pass-access-token: "false"
+
+resources:
+  requests: {cpu: 10m, memory: 32Mi}
+  limits: {memory: 128Mi}

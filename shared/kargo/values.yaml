@@ -1,0 +1,43 @@
+# Kargo v1.12.7 (chart 1.12.7) in shared (decision 15): the entry point for
+# everything that reaches test or demo; Argo CD applies. Image by digest.
+image:
+  tag: "v1.12.7@sha256:f12070174ddd40a645008c60e9d51477d52d1e088ed9bc2ec442e779fbda0bf1"
+
+api:
+  host: kargo.shared.taelron.com
+  # The public gateway ends TLS and speaks HTTP to the API server (port 80,
+  # VirtualService in shared/kargo-extra); Kargo still builds https URLs.
+  tls:
+    enabled: false
+    terminatedUpstream: true
+  # No local admin: sign-in only through the platform Keycloak, realm
+  # platform (decision 5). Kargo is a public client with PKCE, without a
+  # secret (Kargo's OpenID Connect guide).
+  adminAccount:
+    enabled: false
+  oidc:
+    enabled: true
+    issuerURL: https://keycloak.shared.taelron.com/realms/platform
+    clientID: kargo
+    additionalScopes: [groups]
+    usernameClaim: email
+    # Kargo is the entry point to test and demo (decision 15): platform
+    # admins promote, client viewers read.
+    admins:
+      claims:
+        groups: [platform-admins]
+    viewers:
+      claims:
+        groups: [platform-viewers]
+
+controller:
+  argocd:
+    # Argo CD runs in namespace argocd of this same cluster.
+    namespace: argocd
+  rollouts:
+    # AnalysisRuns through Argo Rollouts (shared/argo-rollouts).
+    integrationEnabled: true
+  # AAP's CA, for the promotions' calls to the AAP gateway (TAE-139):
+  # shared/kargo-extra/aap-ca.yaml. Each key of the ConfigMap is one PEM.
+  cabundle:
+    configMapName: aap-ca

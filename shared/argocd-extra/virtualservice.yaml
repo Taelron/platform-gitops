@@ -1,0 +1,18 @@
+# argocd.shared.taelron.com through the public gateway (ALB, HAProxy, .200)
+# to argocd-server's HTTP port (server.insecure: the gateway ends TLS).
+# Password sign-in is off in Argo CD itself (admin.enabled in
+# shared/argocd/values.yaml), not filtered here: argocd-server also serves
+# gRPC and gRPC-web on this port, so a path filter cannot cover it.
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  hosts: [argocd.shared.taelron.com]
+  gateways: [istio-gateways/public]
+  http:
+    - route:
+        - destination:
+            host: argocd-server.argocd.svc.cluster.local
+            port: {number: 80}

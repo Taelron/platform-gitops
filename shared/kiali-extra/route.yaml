@@ -1,0 +1,32 @@
+# kiali.shared.taelron.com through the public gateway (ALB, HAProxy, .200) to
+# Kiali's port 20001. Only the public gateway reaches it.
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: kiali
+  namespace: kiali
+spec:
+  hosts: [kiali.shared.taelron.com]
+  gateways: [istio-gateways/public]
+  http:
+    - route:
+        - destination:
+            host: kiali.kiali.svc.cluster.local
+            port: {number: 20001}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: kiali
+  namespace: kiali
+spec:
+  podSelector: {}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: istio-gateways}
+          podSelector:
+            matchLabels: {istio: gateway-public}
+      ports:
+        - {port: 20001, protocol: TCP}

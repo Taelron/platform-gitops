@@ -1,0 +1,38 @@
+# ExternalDNS 0.24.0 (chart 1.24.0) in shared, image by digest.
+image:
+  tag: "v0.24.0@sha256:a80a146d2540fa138565e404f0625157271071a06093021f27ae19d8316d10f9"
+
+provider:
+  name: rfc2136
+
+# Istio's own Gateway and VirtualService, and Gateway API routes: whichever a
+# service uses, only names under shared.int.taelron.com are written.
+sources:
+  - istio-gateway
+  - istio-virtualservice
+  - gateway-httproute
+  - gateway-grpcroute
+domainFilters:
+  - shared.int.taelron.com
+
+# Deletes what it created; the TXT records mark shared's records as its own.
+policy: sync
+registry: txt
+txtOwnerId: shared
+
+extraArgs:
+  # BIND on shared's bridge (flow 7), zone int.taelron.com (decision 13).
+  - --rfc2136-host=192.168.20.1
+  - --rfc2136-port=53
+  - --rfc2136-zone=int.taelron.com
+  - --rfc2136-tsig-keyname=shared-update
+  - --rfc2136-tsig-secret-alg=hmac-sha256
+  # Reads the zone by AXFR, signed with the same key (BIND allow-transfer).
+  - --rfc2136-axfr
+
+env:
+  - name: EXTERNAL_DNS_RFC2136_TSIG_SECRET
+    valueFrom:
+      secretKeyRef:
+        name: external-dns-rfc2136
+        key: tsig-secret

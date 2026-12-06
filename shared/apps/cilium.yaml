@@ -1,0 +1,20 @@
+# Cilium's settings in shared, owned by Argo CD: the HelmChartConfig that
+# RKE2's Cilium chart reads.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cilium
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Taelron/platform-gitops.git
+    targetRevision: main
+    path: shared/cilium
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

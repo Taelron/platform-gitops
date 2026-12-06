@@ -1,0 +1,237 @@
+# test - the test stage's cluster (Platform Design Decisions 6, 27; GitOps
+# with Argo CD and Kargo, patterns 1 to 3). Delivered through Kargo: Kargo
+# writes this file to stage/test, and AAP's job "stage: apply" applies it to
+# mgmt from there (playbooks/stage_apply.yml in platform-infra). Built as
+# shared is: Cluster API in Rancher on mgmt (Turtles, CAPRKE2, CAPLV).
+# Deleting this file's objects deletes the VM, not the database.
+#
+# Node:      one RKE2 server VM, control plane and workloads together (Sizing:
+#            4 vCPU, 16 GB), on libvirt network br-test (DHCP .64-.127), its
+#            disk in storage pool "test" (the platform-test EBS volume, 40 GB).
+# API:       192.168.30.10, held by kube-vip.
+# State:     PostgreSQL rke2_test on 192.168.10.11 (decision 7). Secret
+#            test-datastore is NOT here: role k3s_rancher makes it on mgmt
+#            from SSM. Namespace "test" too, labelled for Rancher's import.
+# OS:        openSUSE Leap Micro 6.2 (decision 31), backing image on the host.
+# CNI:       Cilium with Hubble, alongside Istio (decision 27), replacing
+#            kube-proxy, so its L2 announcements give the gateway IPs.
+# Version:   none here. The RKE2 version is the release's (rke2 in
+#            platform/release.yaml, as the stage branch holds it):
+#            stage_apply.yml sets spec.version of the RKE2ControlPlane from
+#            it before applying.
+---
+apiVersion: cluster.x-k8s.io/v1beta2
+kind: Cluster
+metadata:
+  name: test
+  namespace: test
+spec:
+  clusterNetwork:
+    # Own ranges per cluster, not the 10.42/10.43 of mgmt (k3s).
+    pods:
+      cidrBlocks: ["10.46.0.0/16"]
+    services:
+      cidrBlocks: ["10.47.0.0/16"]
+  controlPlaneEndpoint:
+    host: 192.168.30.10
+    port: 6443
+  controlPlaneRef:
+    apiGroup: controlplane.cluster.x-k8s.io
+    kind: RKE2ControlPlane
+    name: test
+  infrastructureRef:
+    apiGroup: infrastructure.cluster.x-k8s.io
+    kind: LibvirtCluster
+    name: test
+---
+apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
+kind: LibvirtCluster
+metadata:
+  name: test
+  namespace: test
+---
+apiVersion: infrastructure.cluster.x-k8s.io/v1beta2
+kind: LibvirtMachineTemplate
+metadata:
+  # Templates are immutable: a new size, or a new VM definition, is a new
+  # name, and the control plane rolls its node onto it.
+  name: test-4c16g-1
+  namespace: test
+spec:
+  template:
+    spec:
+      network: br-test
+      storagePool: test
+      cpu: 4
+      memory: 16384
+      diskSize: 36   # GB; at least the 32 GiB of the base image, within the 40 GB pool
+      backingImagePath: /var/lib/libvirt/images/base/leap-micro-6.2.qcow2
+---
+apiVersion: controlplane.cluster.x-k8s.io/v1beta2
+kind: RKE2ControlPlane
+metadata:
+  name: test
+  namespace: test
+spec:
+  # Replaced by the release's rke2 (stage_apply.yml): not authoritative.
+  version: v1.36.6+rke2r1
+  replicas: 1
+  registrationMethod: control-plane-endpoint
+  rolloutStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      # One node: a new VM joins before the old one leaves.
+      maxSurge: 1
+  serverConfig:
+    cni: cilium
+    tlsSan: ["192.168.30.10"]
+    externalDatastoreSecret:
+      name: test-datastore
+      namespace: test
+    disableComponents:
+      kubernetesComponents:
+        - cloudController
+        # Cilium replaces kube-proxy (L2 announcements need it).
+        - kubeProxy
+  machineTemplate:
+    spec:
+      infrastructureRef:
+        apiGroup: infrastructure.cluster.x-k8s.io
+        kind: LibvirtMachineTemplate
+        name: test-4c16g-1
+  agentConfig:
+    # No taint: the one node runs the control plane and the workloads.
+    kubelet:
+      extraArgs:
+        - "--provider-id=libvirt:///{{ local_hostname }}"
+    additionalUserData:
+      config: |
+        users:
+          - name: clusteradmin
+            sudo: ALL=(ALL) NOPASSWD:ALL
+            ssh_authorized_keys:
+              - 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB2fqeubt8Seiz+5aFzz7m/7e13lWi9Z9FZyhX49V7vQ taelron-platform'
+            shell: /bin/bash
+  gzipUserData: false
+  files:
+    # No Traefik: Istio's gateways are the cluster's ingress (decision 11), and
+    # RKE2's Traefik CRD chart would own the Gateway API CRDs that Istio's
+    # ambient mode needs at its own version. CAPRKE2 v0.25.3's
+    # disableComponents cannot name rke2-traefik; RKE2's own config can
+    # ("+" appends to the list CAPRKE2 writes).
+    - path: /etc/rancher/rke2/config.yaml.d/40-no-traefik.yaml
+      owner: root:root
+      permissions: "0600"
+      content: |
+        disable+:
+          - rke2-traefik
+          - rke2-traefik-crd
+    # Cilium alongside Istio: Cilium does not own the CNI configuration alone,
+    # and its socket load balancing stays in the host namespace, so Istio's
+    # redirection in the pods keeps working. Hubble with its relay, its UI
+    # (behind the platform Keycloak) and its metrics (4 December 2026).
+    - path: /var/lib/rancher/rke2/server/manifests/rke2-cilium-config.yaml
+      owner: root:root
+      permissions: "0600"
+      content: |
+        apiVersion: helm.cattle.io/v1
+        kind: HelmChartConfig
+        metadata: {name: rke2-cilium, namespace: kube-system}
+        spec:
+          valuesContent: |-
+            cni:
+              exclusive: false
+            socketLB:
+              hostNamespaceOnly: true
+            kubeProxyReplacement: true
+            k8sServiceHost: localhost
+            k8sServicePort: 6443
+            l2announcements:
+              enabled: true
+            k8sClientRateLimit:
+              qps: 10
+              burst: 20
+            operator:
+              replicas: 1
+            hubble:
+              enabled: true
+              relay:
+                enabled: true
+              ui:
+                enabled: true
+              metrics:
+                enabled:
+                  - dns
+                  - tcp
+                  - icmp
+                  - drop:sourceContext=namespace;destinationContext=namespace
+                  - flow:sourceContext=workload-name|reserved-identity;destinationContext=workload-name|reserved-identity;labelsContext=source_namespace,destination_namespace
+    # NetworkManager on Leap Micro leaves Cilium's interfaces alone.
+    - path: /etc/NetworkManager/conf.d/rke2-cilium.conf
+      owner: root:root
+      permissions: "0644"
+      content: |
+        [keyfile]
+        unmanaged-devices=interface-name:cilium_*;interface-name:lxc*
+    # kube-vip holds the API address 192.168.30.10 on br-test.
+    - path: /var/lib/rancher/rke2/server/manifests/kube-vip.yaml
+      owner: root:root
+      permissions: "0640"
+      content: |
+        apiVersion: v1
+        kind: ServiceAccount
+        metadata: {name: kube-vip, namespace: kube-system}
+        ---
+        apiVersion: rbac.authorization.k8s.io/v1
+        kind: ClusterRole
+        metadata: {name: "system:kube-vip-role"}
+        rules:
+          - {apiGroups: [""], resources: ["services/status"], verbs: ["update"]}
+          - {apiGroups: [""], resources: ["services", "endpoints"], verbs: ["list", "get", "watch", "update"]}
+          - {apiGroups: [""], resources: ["nodes"], verbs: ["list", "get", "watch", "update", "patch"]}
+          - {apiGroups: ["coordination.k8s.io"], resources: ["leases"], verbs: ["list", "get", "watch", "update", "create"]}
+          - {apiGroups: ["discovery.k8s.io"], resources: ["endpointslices"], verbs: ["list", "get", "watch", "update"]}
+          - {apiGroups: [""], resources: ["pods"], verbs: ["list"]}
+        ---
+        apiVersion: rbac.authorization.k8s.io/v1
+        kind: ClusterRoleBinding
+        metadata: {name: "system:kube-vip-binding"}
+        roleRef: {apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: "system:kube-vip-role"}
+        subjects: [{kind: ServiceAccount, name: kube-vip, namespace: kube-system}]
+        ---
+        apiVersion: apps/v1
+        kind: DaemonSet
+        metadata: {name: kube-vip, namespace: kube-system}
+        spec:
+          selector: {matchLabels: {name: kube-vip}}
+          template:
+            metadata: {labels: {name: kube-vip}}
+            spec:
+              affinity:
+                nodeAffinity:
+                  requiredDuringSchedulingIgnoredDuringExecution:
+                    nodeSelectorTerms:
+                      - matchExpressions: [{key: node-role.kubernetes.io/control-plane, operator: Exists}]
+              containers:
+                - name: kube-vip
+                  image: ghcr.io/kube-vip/kube-vip:v1.3.2@sha256:50b25c001fe19628a932b42ec6f8ec31bb65a5e1811a723a57ceddbc5cd5aade
+                  args: [manager]
+                  env:
+                    - {name: address, value: "192.168.30.10"}
+                    - {name: port, value: "6443"}
+                    - {name: vip_arp, value: "true"}
+                    - {name: vip_subnet, value: "32"}
+                    - {name: cp_enable, value: "true"}
+                    - {name: cp_namespace, value: kube-system}
+                    - {name: svc_enable, value: "false"}
+                    - {name: vip_leaderelection, value: "true"}
+                    - {name: vip_leaseduration, value: "5"}
+                    - {name: vip_renewdeadline, value: "3"}
+                    - {name: vip_retryperiod, value: "1"}
+                  securityContext:
+                    capabilities: {add: [NET_ADMIN, NET_RAW, SYS_TIME]}
+              hostNetwork: true
+              serviceAccountName: kube-vip
+              tolerations:
+                - {effect: NoSchedule, operator: Exists}
+                - {effect: NoExecute, operator: Exists}

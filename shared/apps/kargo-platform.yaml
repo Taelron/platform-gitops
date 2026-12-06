@@ -1,0 +1,29 @@
+# Kargo's project "platform" (kargo/platform): its Warehouse on the platform
+# release tags, its stages test and demo, their promotion and verification,
+# and its credentials from OpenBao. From main, like every shared service
+# (GitOps with Argo CD and Kargo, pattern 2). The Project comes first (sync
+# wave -1): Kargo then creates the namespace "platform" the rest goes into,
+# and the retries cover the seconds that takes.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kargo-platform
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Taelron/platform-gitops.git
+    targetRevision: main
+    path: kargo/platform
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff:
+        duration: 15s
+        factor: 2
+        maxDuration: 5m

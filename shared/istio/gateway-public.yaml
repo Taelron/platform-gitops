@@ -1,0 +1,8 @@
+# Public gateway of shared (decision 11): 192.168.20.200, reached by HAProxy only.
+service:
+  annotations:
+    lbipam.cilium.io/ips: "192.168.20.200"
+
+# One node: one replica, no HorizontalPodAutoscaler (no CPU metrics).
+autoscaling:
+  enabled: false

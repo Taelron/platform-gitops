@@ -1,0 +1,35 @@
+# The platform services of stage demo (platform/apps, the app of apps): one
+# Argo CD Application per service, each deploying into the demo cluster. Read
+# from the branch stage/demo, which only Kargo writes; Kargo syncs this
+# Application at each promotion of a release to demo (annotation below).
+# Until the first promotion to demo, stage/demo does not exist and this
+# Application reports that its revision cannot be found.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-demo
+  namespace: argocd
+  annotations:
+    kargo.akuity.io/authorized-stage: platform:demo
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: stage/demo
+      path: platform/apps
+      helm:
+        releaseName: platform-demo
+        valueFiles:
+          - values.yaml
+          - values-demo.yaml
+          - $values/platform/release.yaml
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: stage/demo
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

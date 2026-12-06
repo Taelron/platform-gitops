@@ -1,0 +1,9 @@
+# Internal gateway of shared (decision 11): 192.168.20.201, reached by the
+# other clusters and the host only (Alloy to Mimir, Loki, Tempo).
+service:
+  annotations:
+    lbipam.cilium.io/ips: "192.168.20.201"
+
+# One node: one replica, no HorizontalPodAutoscaler (no CPU metrics).
+autoscaling:
+  enabled: false

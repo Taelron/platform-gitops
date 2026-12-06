@@ -1,0 +1,569 @@
+{
+  "title": "Platform catalogue",
+  "uid": "platform-catalogue",
+  "description": "Every asset of the platform, where it runs and its health (catalogue.yaml, TAE-139).",
+  "tags": [
+    "platform",
+    "overview"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "editable": false,
+  "refresh": "1m",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "type": "stat",
+      "title": "Zones",
+      "description": "Each zone with the worst health of its assets. Click a zone for its map.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "aws",
+          "expr": "min(label_replace(min(clamp_max(sum(rate(beyla_network_flow_bytes_total{src_address=~\"10\\\\.20\\\\.[12]\\\\..*\"}[5m])) > 0, 1)), \"n\", \"0\", \"\", \"\") or label_replace(min(min(up{job=\"integrations/unix\", host=\"platform-aws-01\"})), \"n\", \"1\", \"\", \"\"))",
+          "legendFormat": "AWS",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "host",
+          "expr": "min(label_replace(min(min(haproxy_backend_status{state=\"UP\", proxy!~\"be_test|be_demo|be_unknown\"})), \"n\", \"0\", \"\", \"\") or label_replace(min(min(bind_up{host=\"platform-aws-01\"})), \"n\", \"1\", \"\", \"\") or label_replace(min(min(up{job=\"integrations/unix\", host=\"platform-aws-01\"})), \"n\", \"2\", \"\", \"\") or label_replace(min(clamp_max(count(namedprocess_namegroup_num_procs{groupname=~\"vm:.*\"}), 1)), \"n\", \"3\", \"\", \"\"))",
+          "legendFormat": "Host",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "mgmt",
+          "expr": "min(label_replace(min(min(pg_up{host=\"platform-aws-01\"})), \"n\", \"0\", \"\", \"\") or label_replace(min(clamp_max(sum(namedprocess_namegroup_num_procs{groupname=\"garage\"}), 1)), \"n\", \"1\", \"\", \"\") or label_replace(min(max(haproxy_backend_status{state=\"UP\", proxy=\"be_aap\"})), \"n\", \"2\", \"\", \"\") or label_replace(min(clamp_max(sum(namedprocess_namegroup_num_procs{groupname=\"k3s\"}), 1)), \"n\", \"3\", \"\", \"\") or label_replace(min(max(haproxy_backend_status{state=\"UP\", proxy=\"be_rancher\"})), \"n\", \"4\", \"\", \"\"))",
+          "legendFormat": "br-mgmt",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "shared",
+          "expr": "min(label_replace(min(clamp_max(count(namedprocess_namegroup_num_procs{groupname=~\"vm:shared-.*\"}), 1)), \"n\", \"0\", \"\", \"\") or label_replace(min(min(up{job=\"kubelet\", cluster=\"shared\"})), \"n\", \"1\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kube-system\", deployment=~\"rke2-.*|kube-vip\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kube-system\", deployment=~\"rke2-.*|kube-vip\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kube-system\", statefulset=~\"rke2-.*|kube-vip\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kube-system\", statefulset=~\"rke2-.*|kube-vip\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kube-system\", daemonset=~\"rke2-.*|kube-vip\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kube-system\", daemonset=~\"rke2-.*|kube-vip\"} > 0)), \"n\", \"2\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kube-system|cilium-secrets\", deployment=~\"cilium|cilium-operator\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kube-system|cilium-secrets\", deployment=~\"cilium|cilium-operator\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kube-system|cilium-secrets\", statefulset=~\"cilium|cilium-operator\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kube-system|cilium-secrets\", statefulset=~\"cilium|cilium-operator\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kube-system|cilium-secrets\", daemonset=~\"cilium|cilium-operator\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kube-system|cilium-secrets\", daemonset=~\"cilium|cilium-operator\"} > 0)), \"n\", \"3\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"istio-system\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"istio-system\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"istio-system\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"istio-system\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"istio-system\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"istio-system\", daemonset=~\".*\"} > 0)), \"n\", \"4\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"istio-gateways\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"istio-gateways\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"istio-gateways\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"istio-gateways\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"istio-gateways\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"istio-gateways\", daemonset=~\".*\"} > 0)), \"n\", \"5\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"external-dns\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"external-dns\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"external-dns\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"external-dns\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"external-dns\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"external-dns\", daemonset=~\".*\"} > 0)), \"n\", \"6\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"keycloak\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"keycloak\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"keycloak\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"keycloak\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"keycloak\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"keycloak\", daemonset=~\".*\"} > 0)), \"n\", \"7\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"openbao\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"openbao\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"openbao\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"openbao\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"openbao\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"openbao\", daemonset=~\".*\"} > 0)), \"n\", \"8\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"external-secrets\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"external-secrets\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"external-secrets\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"external-secrets\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"external-secrets\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"external-secrets\", daemonset=~\".*\"} > 0)), \"n\", \"9\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"cert-manager\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"cert-manager\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"cert-manager\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"cert-manager\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"cert-manager\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"cert-manager\", daemonset=~\".*\"} > 0)), \"n\", \"10\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"argocd\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"argocd\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"argocd\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"argocd\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"argocd\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"argocd\", daemonset=~\".*\"} > 0)), \"n\", \"11\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kargo|kargo-shared-resources|kargo-system-resources\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kargo|kargo-shared-resources|kargo-system-resources\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kargo|kargo-shared-resources|kargo-system-resources\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kargo|kargo-shared-resources|kargo-system-resources\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kargo|kargo-shared-resources|kargo-system-resources\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kargo|kargo-shared-resources|kargo-system-resources\", daemonset=~\".*\"} > 0)), \"n\", \"12\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"argo-rollouts\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"argo-rollouts\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"argo-rollouts\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"argo-rollouts\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"argo-rollouts\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"argo-rollouts\", daemonset=~\".*\"} > 0)), \"n\", \"13\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system|cattle-impersonation-system\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system|cattle-impersonation-system\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system|cattle-impersonation-system\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system|cattle-impersonation-system\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system|cattle-impersonation-system\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system|cattle-impersonation-system\", daemonset=~\".*\"} > 0)), \"n\", \"14\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"local-path-storage\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"local-path-storage\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"local-path-storage\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"local-path-storage\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"local-path-storage\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"local-path-storage\", daemonset=~\".*\"} > 0)), \"n\", \"15\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"mimir\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"mimir\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"mimir\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"mimir\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"mimir\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"mimir\", daemonset=~\".*\"} > 0)), \"n\", \"16\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"loki\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"loki\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"loki\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"loki\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"loki\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"loki\", daemonset=~\".*\"} > 0)), \"n\", \"17\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"grafana\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"grafana\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"grafana\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"grafana\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"grafana\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"grafana\", daemonset=~\".*\"} > 0)), \"n\", \"18\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"alloy\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"alloy\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"alloy\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"alloy\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"alloy\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"alloy\", daemonset=~\".*\"} > 0)), \"n\", \"19\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kube-state-metrics\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kube-state-metrics\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kube-state-metrics\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kube-state-metrics\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kube-state-metrics\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kube-state-metrics\", daemonset=~\".*\"} > 0)), \"n\", \"20\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", deployment=~\"hubble-relay|hubble-ui|oauth2-proxy\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", deployment=~\"hubble-relay|hubble-ui|oauth2-proxy\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", statefulset=~\"hubble-relay|hubble-ui|oauth2-proxy\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", statefulset=~\"hubble-relay|hubble-ui|oauth2-proxy\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", daemonset=~\"hubble-relay|hubble-ui|oauth2-proxy\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", daemonset=~\"hubble-relay|hubble-ui|oauth2-proxy\"} > 0)), \"n\", \"21\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kiali\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kiali\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kiali\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kiali\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kiali\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kiali\", daemonset=~\".*\"} > 0)), \"n\", \"22\", \"\", \"\"))",
+          "legendFormat": "br-shared",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "test",
+          "expr": "vector(-1)",
+          "legendFormat": "br-test",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "demo",
+          "expr": "vector(-1)",
+          "legendFormat": "br-demo",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "planned",
+                  "color": "#5a5a5a",
+                  "index": 0
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 0.999,
+                "to": 1,
+                "result": {
+                  "text": "healthy",
+                  "color": "green",
+                  "index": 1
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 0.001,
+                "to": 0.999,
+                "result": {
+                  "text": "degraded",
+                  "color": "orange",
+                  "index": 2
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 0,
+                "to": 0.001,
+                "result": {
+                  "text": "down",
+                  "color": "red",
+                  "index": 3
+                }
+              }
+            },
+            {
+              "type": "special",
+              "options": {
+                "match": "null",
+                "result": {
+                  "text": "not measured",
+                  "color": "#5a5a5a",
+                  "index": 4
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "#5a5a5a"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "AWS"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "AWS map",
+                    "url": "/d/platform-zone-aws"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Host"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Host map",
+                    "url": "/d/platform-zone-host"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "br-mgmt"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "br-mgmt map",
+                    "url": "/d/platform-zone-mgmt"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "br-shared"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "br-shared map",
+                    "url": "/d/platform-zone-shared"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center",
+        "wideLayout": true
+      },
+      "id": 1
+    },
+    {
+      "type": "table",
+      "title": "Assets",
+      "description": "Every asset of the platform (catalogue.yaml), sorted by zone and layer. Click an asset for its page, the UI column for its own interface.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "gridPos": {
+        "h": 26,
+        "w": 24,
+        "x": 0,
+        "y": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "info",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"alb\", \"\", \"\"), \"title\", \"Load balancer (ALB)\", \"\", \"\"), \"type\", \"aws\", \"\", \"\"), \"layer\", \"edge\", \"\", \"\"), \"zone\", \"AWS\", \"\", \"\"), \"runs_on\", \"\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"00000\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"s3\", \"\", \"\"), \"title\", \"S3 backups\", \"\", \"\"), \"type\", \"aws\", \"\", \"\"), \"layer\", \"data\", \"\", \"\"), \"zone\", \"AWS\", \"\", \"\"), \"runs_on\", \"\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"04001\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"host\", \"\", \"\"), \"title\", \"platform-aws-01 (EC2)\", \"\", \"\"), \"type\", \"host\", \"\", \"\"), \"layer\", \"compute\", \"\", \"\"), \"zone\", \"AWS\", \"\", \"\"), \"runs_on\", \"\", \"\", \"\"), \"ui\", \"/d/rYdddlPWk\", \"\", \"\"), \"order\", \"06002\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"haproxy\", \"\", \"\"), \"title\", \"HAProxy\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"edge\", \"\", \"\"), \"zone\", \"Host\", \"\", \"\"), \"runs_on\", \"platform-aws-01 (EC2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"10003\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"bind\", \"\", \"\"), \"title\", \"BIND\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"network\", \"\", \"\"), \"zone\", \"Host\", \"\", \"\"), \"runs_on\", \"platform-aws-01 (EC2)\", \"\", \"\"), \"ui\", \"/d/bind9-exporter\", \"\", \"\"), \"order\", \"11004\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"alloy_host\", \"\", \"\"), \"title\", \"Alloy + Beyla (host)\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"observability\", \"\", \"\"), \"zone\", \"Host\", \"\", \"\"), \"runs_on\", \"platform-aws-01 (EC2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"15005\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"kvm\", \"\", \"\"), \"title\", \"KVM / libvirt\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"compute\", \"\", \"\"), \"zone\", \"Host\", \"\", \"\"), \"runs_on\", \"platform-aws-01 (EC2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"16006\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"postgresql\", \"\", \"\"), \"title\", \"PostgreSQL 15\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"data\", \"\", \"\"), \"zone\", \"br-mgmt\", \"\", \"\"), \"runs_on\", \"platform-aws-01 (EC2)\", \"\", \"\"), \"ui\", \"/d/000000039\", \"\", \"\"), \"order\", \"24007\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"garage\", \"\", \"\"), \"title\", \"Garage (object storage)\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"data\", \"\", \"\"), \"zone\", \"br-mgmt\", \"\", \"\"), \"runs_on\", \"platform-aws-01 (EC2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"24008\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"aap\", \"\", \"\"), \"title\", \"AAP 2.7\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"delivery\", \"\", \"\"), \"zone\", \"br-mgmt\", \"\", \"\"), \"runs_on\", \"platform-aws-01 (EC2)\", \"\", \"\"), \"ui\", \"https://aap.shared.taelron.com\", \"\", \"\"), \"order\", \"23009\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"mgmt\", \"\", \"\"), \"title\", \"mgmt cluster (k3s)\", \"\", \"\"), \"type\", \"cluster\", \"\", \"\"), \"layer\", \"compute\", \"\", \"\"), \"zone\", \"br-mgmt\", \"\", \"\"), \"runs_on\", \"platform-aws-01 (EC2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"26010\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"rancher\", \"\", \"\"), \"title\", \"Rancher Manager\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"delivery\", \"\", \"\"), \"zone\", \"br-mgmt\", \"\", \"\"), \"runs_on\", \"mgmt cluster (k3s)\", \"\", \"\"), \"ui\", \"https://rancher.mgmt.taelron.com\", \"\", \"\"), \"order\", \"23011\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"cluster_api\", \"\", \"\"), \"title\", \"Cluster API (Turtles, CAPRKE2, CAPLV)\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"compute\", \"\", \"\"), \"zone\", \"br-mgmt\", \"\", \"\"), \"runs_on\", \"mgmt cluster (k3s)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"26012\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"shared_vm\", \"\", \"\"), \"title\", \"shared node VM\", \"\", \"\"), \"type\", \"vm\", \"\", \"\"), \"layer\", \"compute\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"KVM / libvirt\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"36013\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"shared\", \"\", \"\"), \"title\", \"shared cluster (RKE2)\", \"\", \"\"), \"type\", \"cluster\", \"\", \"\"), \"layer\", \"compute\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared node VM\", \"\", \"\"), \"ui\", \"/d/k8s_views_global\", \"\", \"\"), \"order\", \"36014\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"rke2_system\", \"\", \"\"), \"title\", \"RKE2 system (CoreDNS, metrics, snapshots)\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"network\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"31015\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"cilium\", \"\", \"\"), \"title\", \"Cilium (CNI, load balancer IPs)\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"network\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"31016\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"istio\", \"\", \"\"), \"title\", \"Istio ambient\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"network\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"https://kiali.shared.taelron.com/kiali\", \"\", \"\"), \"order\", \"31017\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"gateways\", \"\", \"\"), \"title\", \"Gateways .200 public, .201 internal\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"edge\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"30018\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"external_dns\", \"\", \"\"), \"title\", \"ExternalDNS\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"network\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"31019\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"keycloak\", \"\", \"\"), \"title\", \"Keycloak (platform sign-in)\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"identity\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"https://keycloak.shared.taelron.com\", \"\", \"\"), \"order\", \"32020\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"openbao\", \"\", \"\"), \"title\", \"OpenBao (secrets, internal CA)\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"identity\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"https://openbao.shared.taelron.com\", \"\", \"\"), \"order\", \"32021\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"external_secrets\", \"\", \"\"), \"title\", \"External Secrets\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"identity\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"32022\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"cert_manager\", \"\", \"\"), \"title\", \"cert-manager\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"identity\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"32023\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"argocd\", \"\", \"\"), \"title\", \"Argo CD\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"delivery\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"https://argocd.shared.taelron.com\", \"\", \"\"), \"order\", \"33024\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"kargo\", \"\", \"\"), \"title\", \"Kargo\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"delivery\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"https://kargo.shared.taelron.com\", \"\", \"\"), \"order\", \"33025\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"argo_rollouts\", \"\", \"\"), \"title\", \"Argo Rollouts\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"delivery\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"33026\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"rancher_agent\", \"\", \"\"), \"title\", \"Rancher agent\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"delivery\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"33027\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"local_path\", \"\", \"\"), \"title\", \"local-path storage\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"data\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"34028\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"mimir\", \"\", \"\"), \"title\", \"Mimir (metrics)\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"observability\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"35029\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"loki\", \"\", \"\"), \"title\", \"Loki (logs)\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"observability\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"35030\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"grafana\", \"\", \"\"), \"title\", \"Grafana\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"observability\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"https://grafana.shared.taelron.com\", \"\", \"\"), \"order\", \"35031\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"alloy_shared\", \"\", \"\"), \"title\", \"Alloy (shared)\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"observability\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"35032\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"kube_state_metrics\", \"\", \"\"), \"title\", \"kube-state-metrics\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"observability\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"35033\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"hubble\", \"\", \"\"), \"title\", \"Hubble (relay, UI)\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"observability\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"https://hubble.shared.taelron.com\", \"\", \"\"), \"order\", \"35034\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"kiali\", \"\", \"\"), \"title\", \"Kiali\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"observability\", \"\", \"\"), \"zone\", \"br-shared\", \"\", \"\"), \"runs_on\", \"shared cluster (RKE2)\", \"\", \"\"), \"ui\", \"https://kiali.shared.taelron.com/kiali\", \"\", \"\"), \"order\", \"35035\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"test\", \"\", \"\"), \"title\", \"test cluster (planned)\", \"\", \"\"), \"type\", \"cluster\", \"\", \"\"), \"layer\", \"compute\", \"\", \"\"), \"zone\", \"br-test\", \"\", \"\"), \"runs_on\", \"KVM / libvirt\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"46036\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"demo\", \"\", \"\"), \"title\", \"demo cluster (planned)\", \"\", \"\"), \"type\", \"cluster\", \"\", \"\"), \"layer\", \"compute\", \"\", \"\"), \"zone\", \"br-demo\", \"\", \"\"), \"runs_on\", \"KVM / libvirt\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"56037\", \"\", \"\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "health",
+          "expr": "label_replace(min(clamp_max(sum(rate(beyla_network_flow_bytes_total{src_address=~\"10\\\\.20\\\\.[12]\\\\..*\"}[5m])) > 0, 1)), \"asset\", \"alb\", \"\", \"\") or label_replace(min(min(up{job=\"integrations/unix\", host=\"platform-aws-01\"})), \"asset\", \"host\", \"\", \"\") or label_replace(min(min(haproxy_backend_status{state=\"UP\", proxy!~\"be_test|be_demo|be_unknown\"})), \"asset\", \"haproxy\", \"\", \"\") or label_replace(min(min(bind_up{host=\"platform-aws-01\"})), \"asset\", \"bind\", \"\", \"\") or label_replace(min(min(up{job=\"integrations/unix\", host=\"platform-aws-01\"})), \"asset\", \"alloy_host\", \"\", \"\") or label_replace(min(clamp_max(count(namedprocess_namegroup_num_procs{groupname=~\"vm:.*\"}), 1)), \"asset\", \"kvm\", \"\", \"\") or label_replace(min(min(pg_up{host=\"platform-aws-01\"})), \"asset\", \"postgresql\", \"\", \"\") or label_replace(min(clamp_max(sum(namedprocess_namegroup_num_procs{groupname=\"garage\"}), 1)), \"asset\", \"garage\", \"\", \"\") or label_replace(min(max(haproxy_backend_status{state=\"UP\", proxy=\"be_aap\"})), \"asset\", \"aap\", \"\", \"\") or label_replace(min(clamp_max(sum(namedprocess_namegroup_num_procs{groupname=\"k3s\"}), 1)), \"asset\", \"mgmt\", \"\", \"\") or label_replace(min(max(haproxy_backend_status{state=\"UP\", proxy=\"be_rancher\"})), \"asset\", \"rancher\", \"\", \"\") or label_replace(min(clamp_max(count(namedprocess_namegroup_num_procs{groupname=~\"vm:shared-.*\"}), 1)), \"asset\", \"shared_vm\", \"\", \"\") or label_replace(min(min(up{job=\"kubelet\", cluster=\"shared\"})), \"asset\", \"shared\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kube-system\", deployment=~\"rke2-.*|kube-vip\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kube-system\", deployment=~\"rke2-.*|kube-vip\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kube-system\", statefulset=~\"rke2-.*|kube-vip\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kube-system\", statefulset=~\"rke2-.*|kube-vip\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kube-system\", daemonset=~\"rke2-.*|kube-vip\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kube-system\", daemonset=~\"rke2-.*|kube-vip\"} > 0)), \"asset\", \"rke2_system\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kube-system|cilium-secrets\", deployment=~\"cilium|cilium-operator\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kube-system|cilium-secrets\", deployment=~\"cilium|cilium-operator\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kube-system|cilium-secrets\", statefulset=~\"cilium|cilium-operator\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kube-system|cilium-secrets\", statefulset=~\"cilium|cilium-operator\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kube-system|cilium-secrets\", daemonset=~\"cilium|cilium-operator\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kube-system|cilium-secrets\", daemonset=~\"cilium|cilium-operator\"} > 0)), \"asset\", \"cilium\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"istio-system\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"istio-system\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"istio-system\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"istio-system\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"istio-system\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"istio-system\", daemonset=~\".*\"} > 0)), \"asset\", \"istio\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"istio-gateways\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"istio-gateways\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"istio-gateways\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"istio-gateways\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"istio-gateways\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"istio-gateways\", daemonset=~\".*\"} > 0)), \"asset\", \"gateways\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"external-dns\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"external-dns\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"external-dns\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"external-dns\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"external-dns\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"external-dns\", daemonset=~\".*\"} > 0)), \"asset\", \"external_dns\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"keycloak\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"keycloak\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"keycloak\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"keycloak\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"keycloak\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"keycloak\", daemonset=~\".*\"} > 0)), \"asset\", \"keycloak\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"openbao\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"openbao\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"openbao\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"openbao\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"openbao\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"openbao\", daemonset=~\".*\"} > 0)), \"asset\", \"openbao\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"external-secrets\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"external-secrets\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"external-secrets\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"external-secrets\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"external-secrets\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"external-secrets\", daemonset=~\".*\"} > 0)), \"asset\", \"external_secrets\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"cert-manager\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"cert-manager\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"cert-manager\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"cert-manager\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"cert-manager\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"cert-manager\", daemonset=~\".*\"} > 0)), \"asset\", \"cert_manager\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"argocd\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"argocd\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"argocd\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"argocd\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"argocd\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"argocd\", daemonset=~\".*\"} > 0)), \"asset\", \"argocd\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kargo|kargo-shared-resources|kargo-system-resources\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kargo|kargo-shared-resources|kargo-system-resources\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kargo|kargo-shared-resources|kargo-system-resources\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kargo|kargo-shared-resources|kargo-system-resources\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kargo|kargo-shared-resources|kargo-system-resources\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kargo|kargo-shared-resources|kargo-system-resources\", daemonset=~\".*\"} > 0)), \"asset\", \"kargo\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"argo-rollouts\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"argo-rollouts\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"argo-rollouts\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"argo-rollouts\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"argo-rollouts\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"argo-rollouts\", daemonset=~\".*\"} > 0)), \"asset\", \"argo_rollouts\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system|cattle-impersonation-system\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system|cattle-impersonation-system\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system|cattle-impersonation-system\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system|cattle-impersonation-system\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system|cattle-impersonation-system\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"cattle-system|cattle-fleet-system|cattle-impersonation-system\", daemonset=~\".*\"} > 0)), \"asset\", \"rancher_agent\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"local-path-storage\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"local-path-storage\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"local-path-storage\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"local-path-storage\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"local-path-storage\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"local-path-storage\", daemonset=~\".*\"} > 0)), \"asset\", \"local_path\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"mimir\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"mimir\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"mimir\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"mimir\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"mimir\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"mimir\", daemonset=~\".*\"} > 0)), \"asset\", \"mimir\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"loki\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"loki\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"loki\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"loki\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"loki\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"loki\", daemonset=~\".*\"} > 0)), \"asset\", \"loki\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"grafana\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"grafana\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"grafana\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"grafana\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"grafana\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"grafana\", daemonset=~\".*\"} > 0)), \"asset\", \"grafana\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"alloy\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"alloy\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"alloy\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"alloy\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"alloy\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"alloy\", daemonset=~\".*\"} > 0)), \"asset\", \"alloy_shared\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kube-state-metrics\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kube-state-metrics\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kube-state-metrics\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kube-state-metrics\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kube-state-metrics\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kube-state-metrics\", daemonset=~\".*\"} > 0)), \"asset\", \"kube_state_metrics\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", deployment=~\"hubble-relay|hubble-ui|oauth2-proxy\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", deployment=~\"hubble-relay|hubble-ui|oauth2-proxy\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", statefulset=~\"hubble-relay|hubble-ui|oauth2-proxy\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", statefulset=~\"hubble-relay|hubble-ui|oauth2-proxy\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", daemonset=~\"hubble-relay|hubble-ui|oauth2-proxy\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kube-system|hubble-ui\", daemonset=~\"hubble-relay|hubble-ui|oauth2-proxy\"} > 0)), \"asset\", \"hubble\", \"\", \"\") or label_replace(min(kube_deployment_status_replicas_available{cluster=\"shared\", namespace=~\"kiali\", deployment=~\".*\"} / (kube_deployment_spec_replicas{cluster=\"shared\", namespace=~\"kiali\", deployment=~\".*\"} > 0) or kube_statefulset_status_replicas_ready{cluster=\"shared\", namespace=~\"kiali\", statefulset=~\".*\"} / (kube_statefulset_replicas{cluster=\"shared\", namespace=~\"kiali\", statefulset=~\".*\"} > 0) or kube_daemonset_status_number_ready{cluster=\"shared\", namespace=~\"kiali\", daemonset=~\".*\"} / (kube_daemonset_status_desired_number_scheduled{cluster=\"shared\", namespace=~\"kiali\", daemonset=~\".*\"} > 0)), \"asset\", \"kiali\", \"\", \"\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "asset",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Value #info": true
+            },
+            "indexByName": {
+              "order": 0,
+              "title": 1,
+              "type": 2,
+              "layer": 3,
+              "zone": 4,
+              "runs_on": 5,
+              "Value #health": 6,
+              "ui": 7,
+              "asset": 8
+            },
+            "renameByName": {
+              "title": "asset",
+              "asset": "key",
+              "runs_on": "runs on",
+              "Value #health": "health",
+              "ui": "UI"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "order"
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "order"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "key"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "asset"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open",
+                    "url": "/d/platform-asset/platform-asset?var-asset=${__data.fields.key}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 340
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "UI"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open",
+                    "url": "${__value.raw}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "health"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "planned",
+                        "color": "#5a5a5a",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0.999,
+                      "to": 1,
+                      "result": {
+                        "text": "healthy",
+                        "color": "green",
+                        "index": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0.001,
+                      "to": 0.999,
+                      "result": {
+                        "text": "degraded",
+                        "color": "orange",
+                        "index": 2
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": 0.001,
+                      "result": {
+                        "text": "down",
+                        "color": "red",
+                        "index": 3
+                      }
+                    }
+                  },
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null",
+                      "result": {
+                        "text": "not measured",
+                        "color": "#5a5a5a",
+                        "index": 4
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5a5a5a"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "id": 2
+    },
+    {
+      "type": "table",
+      "title": "Not in the catalogue",
+      "description": "Runs on the platform but is no asset of catalogue.yaml: a namespace of shared, a process group of the host, a private address Beyla sees. Empty when the catalogue is complete.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 24,
+        "x": 0,
+        "y": 30
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "A",
+          "expr": "count by (name) (label_replace(kube_namespace_created{cluster=\"shared\", namespace!~\"kube-system|kube-system|cilium-secrets|istio-system|istio-gateways|external-dns|keycloak|openbao|external-secrets|cert-manager|argocd|kargo|kargo-shared-resources|kargo-system-resources|argo-rollouts|cattle-system|cattle-fleet-system|cattle-impersonation-system|local-path-storage|mimir|loki|grafana|alloy|kube-state-metrics|kube-system|hubble-ui|kiali|default|kube-public|kube-node-lease\"}, \"name\", \"namespace $1\", \"namespace\", \"(.*)\")) or count by (name) (label_replace(namedprocess_namegroup_num_procs{groupname!~\"user:haproxy|user:named|user:alloy|vm:.*|user:dnsmasq|user:caplv|postgresql|garage|user:aap|k3s|user:root|user:ec2-user|user:[0-9]+|user:(chrony|dbus|polkitd|rpc|nobody|systemd-.*)\"}, \"name\", \"host process $1\", \"groupname\", \"(.*)\")) or count by (name) (label_replace(rate(beyla_network_flow_bytes_total{src_address=~\"10\\\\..*|192\\\\.168\\\\..*|172\\\\.(1[6-9]|2[0-9]|3[01])\\\\..*\", src_address!~\"10\\\\.20\\\\.[12]\\\\..*|3\\\\.5\\\\..*|10\\\\.20\\\\.1\\\\.10|192\\\\.168\\\\.10\\\\.11|192\\\\.168\\\\.10\\\\.14|192\\\\.168\\\\.10\\\\.12|10\\\\.4[23]\\\\..*|192\\\\.168\\\\.10\\\\.13|192\\\\.168\\\\.20\\\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])|192\\\\.168\\\\.20\\\\.10|192\\\\.168\\\\.20\\\\.20[01]|169\\\\.254\\\\..*|10\\\\.20\\\\.0\\\\.2|192\\\\.168\\\\.10\\\\.1|192\\\\.168\\\\.(20|30|40)\\\\.1|10\\\\.20\\\\.1\\\\.[0-9]+\"}[5m]) > 0, \"name\", \"address $1\", \"src_address\", \"(.*)\")) or count by (name) (label_replace(rate(beyla_network_flow_bytes_total{dst_address=~\"10\\\\..*|192\\\\.168\\\\..*|172\\\\.(1[6-9]|2[0-9]|3[01])\\\\..*\", dst_address!~\"10\\\\.20\\\\.[12]\\\\..*|3\\\\.5\\\\..*|10\\\\.20\\\\.1\\\\.10|192\\\\.168\\\\.10\\\\.11|192\\\\.168\\\\.10\\\\.14|192\\\\.168\\\\.10\\\\.12|10\\\\.4[23]\\\\..*|192\\\\.168\\\\.10\\\\.13|192\\\\.168\\\\.20\\\\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])|192\\\\.168\\\\.20\\\\.10|192\\\\.168\\\\.20\\\\.20[01]|169\\\\.254\\\\..*|10\\\\.20\\\\.0\\\\.2|192\\\\.168\\\\.10\\\\.1|192\\\\.168\\\\.(20|30|40)\\\\.1|10\\\\.20\\\\.1\\\\.[0-9]+\"}[5m]) > 0, \"name\", \"address $1\", \"dst_address\", \"(.*)\"))",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true
+            },
+            "renameByName": {
+              "name": "not in the catalogue"
+            }
+          }
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "id": 3
+    }
+  ],
+  "templating": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "Platform catalogue",
+      "type": "link",
+      "url": "/d/platform-catalogue",
+      "icon": "dashboard"
+    }
+  ]
+}

@@ -1,0 +1,1091 @@
+{
+  "title": "Platform zone: Host",
+  "uid": "platform-zone-host",
+  "description": "The zone Host: its map and its assets (catalogue.yaml, TAE-139).",
+  "tags": [
+    "platform",
+    "overview"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "editable": false,
+  "refresh": "1m",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "type": "canvas",
+      "title": "Host",
+      "description": "Laid out by layer from catalogue.yaml. A frame is a cluster, around what runs on it. Arrows are routes; their labels are bytes/s over 5 minutes (Beyla). Boxes at the top and bottom are neighbours in other zones. Green healthy, orange degraded, red down, grey not measured. Click a box for its asset page.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "gridPos": {
+        "h": 26,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "health",
+          "expr": "label_replace(min(min(haproxy_backend_status{state=\"UP\", proxy!~\"be_test|be_demo|be_unknown\"})), \"asset\", \"haproxy\", \"\", \"\") or label_replace(min(min(bind_up{host=\"platform-aws-01\"})), \"asset\", \"bind\", \"\", \"\") or label_replace(min(min(up{job=\"integrations/unix\", host=\"platform-aws-01\"})), \"asset\", \"alloy_host\", \"\", \"\") or label_replace(min(clamp_max(count(namedprocess_namegroup_num_procs{groupname=~\"vm:.*\"}), 1)), \"asset\", \"kvm\", \"\", \"\")",
+          "legendFormat": "{{asset}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "rates",
+          "legendFormat": "{{rel}}",
+          "instant": true,
+          "range": false,
+          "format": "time_series",
+          "expr": "label_replace((sum(rate(beyla_network_flow_bytes_total{src_address=~\"10\\\\.20\\\\.[12]\\\\..*\", dst_address=~\"10\\\\.20\\\\.1\\\\.10\"}[5m])) or vector(0)) + (sum(rate(beyla_network_flow_bytes_total{src_address=~\"10\\\\.20\\\\.1\\\\.10\", dst_address=~\"10\\\\.20\\\\.[12]\\\\..*\"}[5m])) or vector(0)), \"rel\", \"r1\", \"\", \"\") or label_replace((sum(rate(beyla_network_flow_bytes_total{src_address=~\"192\\\\.168\\\\.20\\\\.1\", dst_address=~\"192\\\\.168\\\\.20\\\\.200\"}[5m])) or vector(0)) + (sum(rate(beyla_network_flow_bytes_total{src_address=~\"192\\\\.168\\\\.20\\\\.200\", dst_address=~\"192\\\\.168\\\\.20\\\\.1\"}[5m])) or vector(0)), \"rel\", \"r2\", \"\", \"\") or label_replace((sum(rate(beyla_network_flow_bytes_total{src_address=~\"192\\\\.168\\\\.10\\\\.1\", dst_address=~\"192\\\\.168\\\\.10\\\\.12\"}[5m])) or vector(0)) + (sum(rate(beyla_network_flow_bytes_total{src_address=~\"192\\\\.168\\\\.10\\\\.12\", dst_address=~\"192\\\\.168\\\\.10\\\\.1\"}[5m])) or vector(0)), \"rel\", \"r3\", \"\", \"\") or label_replace((sum(rate(beyla_network_flow_bytes_total{src_address=~\"192\\\\.168\\\\.20\\\\.1\", dst_address=~\"192\\\\.168\\\\.20\\\\.201\"}[5m])) or vector(0)) + (sum(rate(beyla_network_flow_bytes_total{src_address=~\"192\\\\.168\\\\.20\\\\.201\", dst_address=~\"192\\\\.168\\\\.20\\\\.1\"}[5m])) or vector(0)), \"rel\", \"r5\", \"\", \"\")"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.001
+              },
+              {
+                "color": "green",
+                "value": 0.999
+              }
+            ]
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "bind"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "BIND: asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=bind",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "kvm"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "KVM / libvirt: asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=kvm",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "haproxy"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "HAProxy: asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=haproxy",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "alloy_host"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Alloy + Beyla (host): asset page",
+                    "url": "/d/platform-asset/platform-asset?var-asset=alloy_host",
+                    "oneClick": true
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "r1"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "Bps"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "r2"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "Bps"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "r3"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "Bps"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "r5"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "Bps"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "inlineEditing": false,
+        "showAdvancedTypes": false,
+        "panZoom": false,
+        "infinitePan": false,
+        "root": {
+          "type": "frame",
+          "name": "root",
+          "elements": [
+            {
+              "type": "rectangle",
+              "name": "bind",
+              "config": {
+                "text": {
+                  "fixed": "BIND",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "bind"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 4.0,
+                "top": 30.5,
+                "right": 74.0,
+                "bottom": 61.5
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "kvm",
+              "config": {
+                "text": {
+                  "fixed": "KVM / libvirt",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "kvm"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 4.0,
+                "top": 63.5,
+                "right": 74.0,
+                "bottom": 28.5
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "haproxy",
+              "config": {
+                "text": {
+                  "fixed": "HAProxy",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "haproxy"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 41.4,
+                "top": 47.0,
+                "right": 36.6,
+                "bottom": 45.0
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": 0,
+                    "y": -1
+                  },
+                  "target": {
+                    "x": 0,
+                    "y": 1
+                  },
+                  "targetName": "gateways",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#9e9e9e"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  }
+                },
+                {
+                  "source": {
+                    "x": 0,
+                    "y": -1
+                  },
+                  "target": {
+                    "x": 0,
+                    "y": 1
+                  },
+                  "targetName": "aap",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#9e9e9e"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  }
+                },
+                {
+                  "source": {
+                    "x": 0,
+                    "y": -1
+                  },
+                  "target": {
+                    "x": 0,
+                    "y": 1
+                  },
+                  "targetName": "rancher",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#9e9e9e"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "rectangle",
+              "name": "alloy_host",
+              "config": {
+                "text": {
+                  "fixed": "Alloy + Beyla (host)",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "#ffffff"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "#5a5a5a",
+                  "field": "alloy_host"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 64.6,
+                "top": 47.0,
+                "right": 13.400000000000006,
+                "bottom": 45.0
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": 0,
+                    "y": -1
+                  },
+                  "target": {
+                    "x": 0,
+                    "y": 1
+                  },
+                  "targetName": "gateways",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#9e9e9e"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "rectangle",
+              "name": "alb",
+              "config": {
+                "text": {
+                  "fixed": "AWS: Load balancer (ALB)",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "text"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#8e8e8e"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 40.0,
+                "top": 3.0,
+                "right": 40.0,
+                "bottom": 89.0
+              },
+              "connections": [
+                {
+                  "source": {
+                    "x": 0,
+                    "y": -1
+                  },
+                  "target": {
+                    "x": 0,
+                    "y": 1
+                  },
+                  "targetName": "haproxy",
+                  "path": "straight",
+                  "color": {
+                    "fixed": "#9e9e9e"
+                  },
+                  "size": {
+                    "fixed": 2,
+                    "min": 1,
+                    "max": 10
+                  },
+                  "direction": {
+                    "fixed": "forward"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "rectangle",
+              "name": "aap",
+              "config": {
+                "text": {
+                  "fixed": "br-mgmt: AAP 2.7",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "text"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#8e8e8e"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 18.8,
+                "top": 89.0,
+                "right": 61.2,
+                "bottom": 3.0
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "rancher",
+              "config": {
+                "text": {
+                  "fixed": "br-mgmt: Rancher Manager",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "text"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#8e8e8e"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 40.0,
+                "top": 89.0,
+                "right": 40.0,
+                "bottom": 3.0
+              },
+              "connections": []
+            },
+            {
+              "type": "rectangle",
+              "name": "gateways",
+              "config": {
+                "text": {
+                  "fixed": "br-shared: Gateways .200 public, .201 internal",
+                  "mode": "fixed"
+                },
+                "align": "center",
+                "valign": "middle",
+                "size": 12,
+                "color": {
+                  "fixed": "text"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "#8e8e8e"
+                },
+                "width": 1,
+                "radius": 4
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 61.2,
+                "top": 89.0,
+                "right": 18.799999999999997,
+                "bottom": 3.0
+              },
+              "connections": []
+            },
+            {
+              "type": "metric-value",
+              "name": "rate 1",
+              "config": {
+                "text": {
+                  "field": "r1",
+                  "fixed": "",
+                  "mode": "field"
+                },
+                "align": "left",
+                "valign": "middle",
+                "size": 11,
+                "color": {
+                  "fixed": "text"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 52.0,
+                "top": 27.5,
+                "right": 39.0,
+                "bottom": 69.5
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "rate 2",
+              "config": {
+                "text": {
+                  "field": "r2",
+                  "fixed": "",
+                  "mode": "field"
+                },
+                "align": "left",
+                "valign": "middle",
+                "size": 11,
+                "color": {
+                  "fixed": "text"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 62.599999999999994,
+                "top": 70.5,
+                "right": 28.400000000000006,
+                "bottom": 26.5
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "rate 3",
+              "config": {
+                "text": {
+                  "field": "r3",
+                  "fixed": "",
+                  "mode": "field"
+                },
+                "align": "left",
+                "valign": "middle",
+                "size": 11,
+                "color": {
+                  "fixed": "text"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 41.4,
+                "top": 70.5,
+                "right": 49.6,
+                "bottom": 26.5
+              }
+            },
+            {
+              "type": "metric-value",
+              "name": "rate 5",
+              "config": {
+                "text": {
+                  "field": "r5",
+                  "fixed": "",
+                  "mode": "field"
+                },
+                "align": "left",
+                "valign": "middle",
+                "size": 11,
+                "color": {
+                  "fixed": "text"
+                }
+              },
+              "background": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "border": {
+                "color": {
+                  "fixed": "transparent"
+                }
+              },
+              "constraint": {
+                "horizontal": "scale",
+                "vertical": "scale"
+              },
+              "placement": {
+                "left": 74.2,
+                "top": 70.5,
+                "right": 16.799999999999997,
+                "bottom": 26.5
+              }
+            }
+          ],
+          "background": {
+            "color": {
+              "fixed": "transparent"
+            }
+          },
+          "border": {
+            "color": {
+              "fixed": "transparent"
+            }
+          }
+        },
+        "tooltip": {
+          "mode": "single",
+          "disableForOneClick": true
+        }
+      },
+      "id": 1
+    },
+    {
+      "type": "table",
+      "title": "Assets in Host",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mimir"
+      },
+      "gridPos": {
+        "h": 12,
+        "w": 24,
+        "x": 0,
+        "y": 26
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "info",
+          "expr": "label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"haproxy\", \"\", \"\"), \"title\", \"HAProxy\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"edge\", \"\", \"\"), \"zone\", \"Host\", \"\", \"\"), \"runs_on\", \"platform-aws-01 (EC2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"10003\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"bind\", \"\", \"\"), \"title\", \"BIND\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"network\", \"\", \"\"), \"zone\", \"Host\", \"\", \"\"), \"runs_on\", \"platform-aws-01 (EC2)\", \"\", \"\"), \"ui\", \"/d/bind9-exporter\", \"\", \"\"), \"order\", \"11004\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"alloy_host\", \"\", \"\"), \"title\", \"Alloy + Beyla (host)\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"observability\", \"\", \"\"), \"zone\", \"Host\", \"\", \"\"), \"runs_on\", \"platform-aws-01 (EC2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"15005\", \"\", \"\") or label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(label_replace(vector(1), \"asset\", \"kvm\", \"\", \"\"), \"title\", \"KVM / libvirt\", \"\", \"\"), \"type\", \"service\", \"\", \"\"), \"layer\", \"compute\", \"\", \"\"), \"zone\", \"Host\", \"\", \"\"), \"runs_on\", \"platform-aws-01 (EC2)\", \"\", \"\"), \"ui\", \"\", \"\", \"\"), \"order\", \"16006\", \"\", \"\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mimir"
+          },
+          "refId": "health",
+          "expr": "label_replace(min(min(haproxy_backend_status{state=\"UP\", proxy!~\"be_test|be_demo|be_unknown\"})), \"asset\", \"haproxy\", \"\", \"\") or label_replace(min(min(bind_up{host=\"platform-aws-01\"})), \"asset\", \"bind\", \"\", \"\") or label_replace(min(min(up{job=\"integrations/unix\", host=\"platform-aws-01\"})), \"asset\", \"alloy_host\", \"\", \"\") or label_replace(min(clamp_max(count(namedprocess_namegroup_num_procs{groupname=~\"vm:.*\"}), 1)), \"asset\", \"kvm\", \"\", \"\")",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "asset",
+            "mode": "outer"
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Time 1": true,
+              "Time 2": true,
+              "Value #info": true,
+              "zone": true
+            },
+            "indexByName": {
+              "order": 0,
+              "title": 1,
+              "type": 2,
+              "layer": 3,
+              "runs_on": 4,
+              "Value #health": 5,
+              "ui": 6,
+              "asset": 7
+            },
+            "renameByName": {
+              "title": "asset",
+              "asset": "key",
+              "runs_on": "runs on",
+              "Value #health": "health",
+              "ui": "UI"
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "order"
+              }
+            ]
+          }
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "left"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "order"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "key"
+            },
+            "properties": [
+              {
+                "id": "custom.hidden",
+                "value": true
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "asset"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open",
+                    "url": "/d/platform-asset/platform-asset?var-asset=${__data.fields.key}"
+                  }
+                ]
+              },
+              {
+                "id": "custom.width",
+                "value": 340
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "UI"
+            },
+            "properties": [
+              {
+                "id": "links",
+                "value": [
+                  {
+                    "title": "Open",
+                    "url": "${__value.raw}"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "health"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "planned",
+                        "color": "#5a5a5a",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0.999,
+                      "to": 1,
+                      "result": {
+                        "text": "healthy",
+                        "color": "green",
+                        "index": 1
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0.001,
+                      "to": 0.999,
+                      "result": {
+                        "text": "degraded",
+                        "color": "orange",
+                        "index": 2
+                      }
+                    }
+                  },
+                  {
+                    "type": "range",
+                    "options": {
+                      "from": 0,
+                      "to": 0.001,
+                      "result": {
+                        "text": "down",
+                        "color": "red",
+                        "index": 3
+                      }
+                    }
+                  },
+                  {
+                    "type": "special",
+                    "options": {
+                      "match": "null",
+                      "result": {
+                        "text": "not measured",
+                        "color": "#5a5a5a",
+                        "index": 4
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-background"
+                }
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#5a5a5a"
+                }
+              },
+              {
+                "id": "custom.width",
+                "value": 130
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "id": 2
+    }
+  ],
+  "templating": {
+    "list": []
+  },
+  "links": [
+    {
+      "title": "Platform catalogue",
+      "type": "link",
+      "url": "/d/platform-catalogue",
+      "icon": "dashboard"
+    }
+  ]
+}

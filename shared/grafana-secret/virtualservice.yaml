@@ -1,0 +1,15 @@
+# grafana.shared.taelron.com through the public gateway (ALB, HAProxy, .200)
+# to Grafana's HTTP port.
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: grafana
+  namespace: grafana
+spec:
+  hosts: [grafana.shared.taelron.com]
+  gateways: [istio-gateways/public]
+  http:
+    - route:
+        - destination:
+            host: grafana.grafana.svc.cluster.local
+            port: {number: 80}
