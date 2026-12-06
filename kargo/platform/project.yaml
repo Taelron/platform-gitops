@@ -1,0 +1,25 @@
+# Kargo project "platform" (GitOps with Argo CD and Kargo, pattern 3; TAE-139,
+# PO decisions of 6 December 2026): the hosting platform's delivery. One
+# Freight is one platform release (tag platform-<YYYY.M.N>); stage test takes
+# each new one automatically, stage demo only what test verified, when
+# Gaetan promotes it. Kargo creates the namespace "platform" from this
+# Project; everything else of the project lives there.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Project
+metadata:
+  name: platform
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+---
+# Auto-promotion is set on the project, never on a Stage: test only. demo is
+# not listed, so it is promoted by hand, in Kargo.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: ProjectConfig
+metadata:
+  name: platform
+  namespace: platform
+spec:
+  promotionPolicies:
+    - stageSelector:
+        name: test
+      autoPromotionEnabled: true

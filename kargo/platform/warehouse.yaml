@@ -1,0 +1,18 @@
+# One Freight per platform release: the tags platform-<YYYY.M.N> that
+# platform-gitops' release workflow creates on main (only the GitHub App
+# taelron-kargo may create them; nobody moves or deletes one). NewestTag: the
+# most recently created tag; a lexical order would put 2026.9.1 after
+# 2026.12.1.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Warehouse
+metadata:
+  name: platform
+  namespace: platform
+spec:
+  freightCreationPolicy: Automatic
+  subscriptions:
+    - git:
+        repoURL: https://github.com/Taelron/platform-gitops.git
+        commitSelectionStrategy: NewestTag
+        allowTagsRegexes:
+          - ^platform-\d+\.\d+\.\d+$

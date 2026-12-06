@@ -37,3 +37,7 @@ controller:
   rollouts:
     # AnalysisRuns through Argo Rollouts (shared/argo-rollouts).
     integrationEnabled: true
+  # AAP's CA, for the promotions' calls to the AAP gateway (TAE-139):
+  # shared/kargo-extra/aap-ca.yaml. Each key of the ConfigMap is one PEM.
+  cabundle:
+    configMapName: aap-ca

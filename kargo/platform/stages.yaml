@@ -1,0 +1,52 @@
+# The stages of the platform. test takes each new release directly and is
+# promoted automatically (projectconfig in project.yaml); demo takes only a
+# release verified in test, promoted by Gaetan in Kargo, which is the
+# approval. Both run the same promotion (promotion.yaml) and the same
+# verification (verification.yaml), against their own cluster API.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: test
+  namespace: platform
+spec:
+  requestedFreight:
+    - origin:
+        kind: Warehouse
+        name: platform
+      sources:
+        direct: true
+  promotionTemplate:
+    spec:
+      steps:
+        - task:
+            name: platform-promote
+  verification:
+    analysisTemplates:
+      - name: platform-verify
+    args:
+      - name: api
+        value: https://192.168.30.10:6443
+---
+apiVersion: kargo.akuity.io/v1alpha1
+kind: Stage
+metadata:
+  name: demo
+  namespace: platform
+spec:
+  requestedFreight:
+    - origin:
+        kind: Warehouse
+        name: platform
+      sources:
+        stages: [test]
+  promotionTemplate:
+    spec:
+      steps:
+        - task:
+            name: platform-promote
+  verification:
+    analysisTemplates:
+      - name: platform-verify
+    args:
+      - name: api
+        value: https://192.168.40.10:6443

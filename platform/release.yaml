@@ -8,6 +8,11 @@
 # Release; Kargo's Warehouse platform delivers that tag to test, then demo,
 # and writes "release: <YYYY.M.N>" into the stage branch's copy of this file.
 
+# The version is the release tag, never written here: Kargo's promotion
+# replaces "unreleased" with it in the stage branch's copy (its yaml-update
+# step can only change a key that exists).
+release: unreleased
+
 # RKE2 of the test and demo clusters: stage_apply.yml (platform-infra) sets
 # it on the RKE2ControlPlane of clusters/<stage>.
 rke2: v1.36.6+rke2r1

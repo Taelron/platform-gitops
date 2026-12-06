@@ -1,0 +1,103 @@
+# One promotion of a platform release to a stage (GitOps with Argo CD and
+# Kargo, pattern 3), the same for test and demo, each step awaited, a failed
+# step stopping the promotion:
+#   1. Git: stage/<stage> becomes main at the release tag, with the release
+#      version written into its copy of platform/release.yaml.
+#   2. AAP: the job "stage: apply" (platform-infra, playbooks/stage_apply.yml)
+#      applies clusters/<stage> from that commit to mgmt; Cluster API builds
+#      or upgrades the cluster; the job registers it in Argo CD. Launched,
+#      then polled until it ends.
+#   3. Argo CD: platform-<stage> (shared/apps) synced to that commit; its
+#      child Applications deploy the platform services into the stage.
+# Verification (the AnalysisRun) is on the Stage.
+apiVersion: kargo.akuity.io/v1alpha1
+kind: PromotionTask
+metadata:
+  name: platform-promote
+  namespace: platform
+spec:
+  vars:
+    - name: repo
+      value: https://github.com/Taelron/platform-gitops.git
+    # AAP's gateway, reached through flow 25 (shared's nodes to 9443); its
+    # certificate is signed by AAP's own CA, which the Kargo controller
+    # trusts (shared/kargo-extra/aap-ca.yaml, controller.cabundle).
+    - name: aap
+      value: https://192.168.10.12:9443/api/controller/v2
+  steps:
+    - uses: git-clone
+      as: clone
+      config:
+        repoURL: ${{ vars.repo }}
+        checkout:
+          - tag: ${{ commitFrom(vars.repo).Tag }}
+            path: ./src
+          - branch: stage/${{ ctx.stage }}
+            create: true
+            path: ./out
+    - uses: git-clear
+      config:
+        path: ./out
+    - uses: copy
+      config:
+        inPath: ./src
+        outPath: ./out
+    # main's release.yaml carries release: unreleased; the stage branch gets
+    # the version of the tag (stage_apply.yml refuses anything else).
+    - uses: yaml-update
+      config:
+        path: ./out/platform/release.yaml
+        updates:
+          - key: release
+            value: ${{ trimPrefix(commitFrom(vars.repo).Tag, 'platform-') }}
+    - uses: git-commit
+      as: commit
+      config:
+        path: ./out
+        message: Platform ${{ trimPrefix(commitFrom(vars.repo).Tag, 'platform-') }} to ${{ ctx.stage }}
+    - uses: git-push
+      as: push
+      config:
+        path: ./out
+        targetBranch: stage/${{ ctx.stage }}
+    # AAP's named URL: "<template name>++<organisation>".
+    - uses: http
+      as: launch
+      config:
+        method: POST
+        url: ${{ vars.aap }}/job_templates/stage%3A%20apply++Taelron/launch/
+        headers:
+          - name: Authorization
+            value: Bearer ${{ secret('aap').token }}
+          - name: Content-Type
+            value: application/json
+        body: |-
+          ${{ quote(asJSON({"extra_vars": {"stage_apply_name": ctx.stage, "stage_apply_commit": task.outputs['push'].commit}})) }}
+        successExpression: response.status == 201
+        failureExpression: response.status >= 400
+        outputs:
+          - name: jobId
+            fromExpression: response.body.job
+    - uses: http
+      as: wait
+      retry:
+        timeout: 60m
+      config:
+        url: ${{ vars.aap }}/jobs/${{ task.outputs['launch'].jobId }}/
+        headers:
+          - name: Authorization
+            value: Bearer ${{ secret('aap').token }}
+        pollInterval: 30s
+        successExpression: response.body.status == 'successful'
+        failureExpression: response.body.status in ['failed', 'error', 'canceled']
+        errorExpression: response.body.job_explanation
+    - uses: argocd-update
+      retry:
+        timeout: 30m
+      config:
+        apps:
+          - name: platform-${{ ctx.stage }}
+            namespace: argocd
+            sources:
+              - repoURL: ${{ vars.repo }}
+                desiredRevision: ${{ task.outputs['push'].commit }}
