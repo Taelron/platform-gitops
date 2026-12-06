@@ -5,9 +5,13 @@
 # On every push to main that touches platform/releases/: each release file
 # without its tag gets one, on the commit that added the file, once that
 # commit is on main. An existing tag must point at that commit: otherwise the
-# run fails, and nothing moves or deletes a tag here. The default-branch
-# rulesets target branches only; a ruleset on refs/tags/platform-* (from
-# platform-infra, tofu/github) lets only GitHub Actions create them.
+# run fails, and nothing moves or deletes a tag here.
+#
+# Who may tag: only the release deploy key (platform-infra, tofu/github,
+# release.tf and rulesets.tf). Its private half is the secret RELEASE_TAG_KEY
+# of environment "release", which only main may use; this job pushes the tag
+# over SSH with it. The workflow token stays read-only: a bypass for GitHub
+# Actions would let any workflow, from any branch, create release tags.
 name: release-tag
 
 on:
@@ -16,7 +20,7 @@ on:
     paths: ["platform/releases/*.yaml"]
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-tag
@@ -25,11 +29,15 @@ concurrency:
 jobs:
   tag:
     runs-on: ubuntu-latest
+    environment: release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           fetch-tags: true
+          # Clones and pushes over SSH with the release deploy key; GitHub's
+          # host key is checked (ssh-strict, the default).
+          ssh-key: ${{ secrets.RELEASE_TAG_KEY }}
       - name: Tag each release that has no tag, check the others
         run: |
           set -euo pipefail
