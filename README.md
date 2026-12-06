@@ -16,9 +16,9 @@ clusters/<name>/      shared, test, demo: Cluster API objects (Cluster,
                       their Kargo stages (an AAP job applies them)
 bootstrap/            the root application (M5)
 shared/<service>/     shared's own services, from main (M5)
-platform/releases/    the platform releases, <YYYY.M.N>.yaml: only numbers
-                      (RKE2, chart versions, image digests); immutable, each
-                      tagged platform-<YYYY.M.N> (M5)
+platform/release.yaml the platform release's numbers (RKE2, chart versions,
+                      image digests); a release is cut by hand, Actions ->
+                      release, and tagged platform-<YYYY.M.N> (M5)
 platform/apps/        the app of apps of a stage: one Argo CD Application per
                       service of its catalogue (values.yaml), at the release's
                       versions (M5)

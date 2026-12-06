@@ -1,7 +1,7 @@
 # The catalogue of the platform services of test and demo: what runs and
-# where, no numbers. Their versions come from the release
-# (platform/releases/<YYYY.M.N>.yaml, copied by Kargo to the stage branch as
-# platform/release.yaml): rendering fails if a chart has none.
+# where, no numbers. Their versions come from platform/release.yaml, as the
+# stage branch holds it for the release Kargo promoted: rendering fails if a
+# chart has none.
 
 catalogue:
   # Helm charts: repository, chart, namespace. Values in

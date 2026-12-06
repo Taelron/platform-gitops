@@ -1,0 +1,97 @@
+# Cuts a platform release, by hand (PO decision of 6 December 2026, TAE-139):
+# Actions -> release -> Run workflow. Version empty = the next for this month
+# (YYYY.M.N, N one above the month's latest: several a day are fine); or type
+# one to override. As Flowgate's product release.
+#
+# What is released: main as it is, platform/release.yaml with the rest. The
+# run tags main's head platform-<YYYY.M.N>, which Kargo's Warehouse platform
+# delivers to test, then demo; then it creates the GitHub Release "Platform
+# <YYYY.M.N>": what changed since the previous release, and the file. Every
+# check runs before anything is created (.github/scripts/release_version.py).
+#
+# Who may tag: only the GitHub App taelron-kargo (platform-infra, tofu/github,
+# rulesets.tf). Its key is the secret KARGO_APP_KEY of environment "release",
+# which only main may use; this job takes a one-hour token of the app from it.
+# GitHub Actions has no bypass on the tag rulesets, so the workflow token can
+# never create a release tag, from any branch.
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to cut, e.g. 2026.12.2 (empty = next for this month)
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: release
+    # Second guard beside the environment's main-only policy (tofu/github).
+    if: github.ref == 'refs/heads/main'
+    steps:
+      # taelron-kargo's token, for platform-gitops only, contents write only.
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app
+        with:
+          app-id: 6084874
+          private-key: ${{ secrets.KARGO_APP_KEY }}
+          repositories: platform-gitops
+          permission-contents: write
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          # The app token is not kept in .git/config: only the push below and
+          # the gh step receive it.
+          token: ${{ steps.app.outputs.token }}
+          persist-credentials: false
+
+      - name: Choose the version, check it
+        id: version
+        env:
+          WANTED: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          version=$(python3 .github/scripts/release_version.py "$WANTED")
+          previous=$(git tag --list 'platform-*' | sed 's/^platform-//' \
+            | grep -E '^[0-9]{4}\.(1[0-2]|[1-9])\.[1-9][0-9]*$' | sort -t. -k1,1n -k2,2n -k3,3n | tail -1 || true)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+          echo "version $version (previous: ${previous:-none}), main at $(git rev-parse --short HEAD)"
+
+      - name: Tag main platform-${{ steps.version.outputs.version }}
+        env:
+          APP_TOKEN: ${{ steps.app.outputs.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set -euo pipefail
+          git config user.name "taelron-kargo[bot]"
+          git config user.email "taelron-kargo[bot]@users.noreply.github.com"
+          git tag -a "platform-$VERSION" -m "Platform release $VERSION" HEAD
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$APP_TOKEN" | base64 -w0)" \
+            push origin "refs/tags/platform-$VERSION"
+
+      - name: GitHub Release Platform ${{ steps.version.outputs.version }}
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          PREVIOUS: ${{ steps.version.outputs.previous }}
+        run: |
+          set -euo pipefail
+          python3 .github/scripts/release_notes.py "$VERSION" "$PREVIOUS" > /tmp/notes.md
+          gh release create "platform-$VERSION" --verify-tag --title "Platform $VERSION" --notes-file /tmp/notes.md
+          {
+            echo "## Platform $VERSION"
+            echo
+            echo "Tag \`platform-$VERSION\` on \`$(git rev-parse --short HEAD)\`; previous: ${PREVIOUS:-none}."
+            echo
+            cat /tmp/notes.md
+          } >> "$GITHUB_STEP_SUMMARY"
