@@ -1,0 +1,35 @@
+# The platform services of stage test (platform/apps, the app of apps): one
+# Argo CD Application per service, each deploying into the test cluster. Read
+# from the branch stage/test, which only Kargo writes; Kargo syncs this
+# Application at each promotion of a release to test (annotation below).
+# Until the first promotion to test, stage/test does not exist and this
+# Application reports that its revision cannot be found.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-test
+  namespace: argocd
+  annotations:
+    kargo.akuity.io/authorized-stage: platform:test
+spec:
+  project: default
+  sources:
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: stage/test
+      path: platform/apps
+      helm:
+        releaseName: platform-test
+        valueFiles:
+          - values.yaml
+          - values-test.yaml
+          - $values/platform/release.yaml
+    - repoURL: https://github.com/Taelron/platform-gitops.git
+      targetRevision: stage/test
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

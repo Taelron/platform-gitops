@@ -274,7 +274,7 @@ assets:
     layer: delivery
     zone: shared
     runs_on: shared
-    apps: [kargo]
+    apps: [kargo, kargo-platform]
     k8s: {namespace: 'kargo|kargo-shared-resources|kargo-system-resources', workloads: '.*'}
     link: https://kargo.shared.taelron.com
   - key: argo_rollouts
@@ -361,8 +361,8 @@ assets:
     link: https://kiali.shared.taelron.com/kiali
 
   # Not built yet
-  - {key: test, title: test cluster, type: cluster, layer: compute, zone: test, runs_on: kvm, planned: true}
-  - {key: demo, title: demo cluster, type: cluster, layer: compute, zone: demo, runs_on: kvm, planned: true}
+  - {key: test, title: test cluster, type: cluster, layer: compute, zone: test, runs_on: kvm, planned: true, apps: [platform-test]}
+  - {key: demo, title: demo cluster, type: cluster, layer: compute, zone: demo, runs_on: kvm, planned: true, apps: [platform-demo]}
 
 relations:
   # The request path

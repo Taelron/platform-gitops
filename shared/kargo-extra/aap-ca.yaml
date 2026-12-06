@@ -1,0 +1,47 @@
+# AAP's own CA (the containerized installer's, /var/lib/aap/aap/aap/tls/ca.cert
+# on the host): it signs the gateway's certificate on 192.168.10.12:9443,
+# which Kargo's promotions call (kargo/platform/promotion.yaml). A public
+# certificate, not a secret. The Kargo controller adds it to its trust store
+# at start (controller.cabundle in shared/kargo/values.yaml); valid until
+# 14 November 2036.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: aap-ca
+  namespace: kargo
+data:
+  aap-ca.crt: |
+    -----BEGIN CERTIFICATE-----
+    MIIF1jCCA76gAwIBAgIUeIwagg1KqnKDHXHIb8TzPk/uWAUwDQYJKoZIhvcNAQEL
+    BQAwgYIxCzAJBgNVBAYTAlVTMRcwFQYDVQQIDA5Ob3J0aCBDYXJvbGluYTEQMA4G
+    A1UEBwwHUmFsZWlnaDEQMA4GA1UECgwHUmVkIEhhdDEQMA4GA1UECwwHQW5zaWJs
+    ZTEkMCIGA1UEAwwbQW5zaWJsZSBBdXRvbWF0aW9uIFBsYXRmb3JtMB4XDTI2MTEx
+    NzAxMDg1MVoXDTM2MTExNDAxMDg1MVowgYIxCzAJBgNVBAYTAlVTMRcwFQYDVQQI
+    DA5Ob3J0aCBDYXJvbGluYTEQMA4GA1UEBwwHUmFsZWlnaDEQMA4GA1UECgwHUmVk
+    IEhhdDEQMA4GA1UECwwHQW5zaWJsZTEkMCIGA1UEAwwbQW5zaWJsZSBBdXRvbWF0
+    aW9uIFBsYXRmb3JtMIICIjANBgkqhkiG9w0BAQEFAAOCAg8AMIICCgKCAgEAoAjf
+    JBDECCb3oTDYO5TG3ugi5ZYhayACWzhdIg+f+/qFBy7lvy4jahn6xz2kaAdNEZon
+    tYrvopfly5yKQ6OgCpgVmbcJtFS7lrCqhIRaZlp9LoFlyXKjWPyqLMrds4x/8TSB
+    BWWI7ngIcIyKiM74nTiuexRcTAH6+fZCh0uVtSx/QCC1J+iE/SC9r3cFb/zS/l8X
+    NzKsmBJ56Aj2nYRczhk0jQRUlpFL1wD86/lU8BVWKvHsmIszARILqdw0Xx8h8g4L
+    NBhvEm3oaaxdPw0j7jI1xBKCmegP4lSqoZ3QCb4RCl08+M67C7vUTMPCHbFjHz2T
+    tGUHU5ZrRVs5ew9oZJhbzZ3+5RQMyRUY/LjmDrzWQps+7MNKQY71DLlN7X+YDonu
+    0VbBXZ7yalgb1hM67GAP2YpUAQxOTciaqS/DP81PE23+UF4EyOqqCGNKylxU7bT3
+    cTnG4oeLEn+XFFbW0ltojx1THrEpQtvfcoPJN78miPlMycA1KTtmDjBABJ/DmL5Z
+    bxIrUvY4ZOoXQtXvUncqR6tKv/2hdZ4L5y279Cq9Kx5sB5n22rtRXc89NBG7asWc
+    Y8HKm9YgSwz8cB12kYlmWxgVkToSps6qitINvGlXugPy/Gl4Y6a7So89lfzGmKp+
+    d+EdnbmGSUoeym0wwowzbHh3ZfLS2zzPD94g938CAwEAAaNCMEAwDgYDVR0PAQH/
+    BAQDAgIEMA8GA1UdEwEB/wQFMAMBAf8wHQYDVR0OBBYEFM2qPcKLgcp0FF7P6Og9
+    ZUTcmkqzMA0GCSqGSIb3DQEBCwUAA4ICAQBikTTdiqT/Rsng/WeE/Dtbxp0nh2SE
+    DIqn3rQjSdFz1zsYjPJ016c30Ic80hfdQ9mRpXFilQ9wAkBrZSz5AzddmdwPbez8
+    tpE8XQmG24M9EQqky2ermDeksisMVck05aWTV2pvwSBxP+XWjFuvbdaGdfk9mIrN
+    kcWoTr6kPc1At62tEjxJM14GXmvdATI73wyT/3D10nyOtbf6xN4V6K0DHLxeHD1X
+    AwTDWfjiRnWzPf3C5CoEYsjQ8pRNjnWi+Ttj8oewU5E+6/0ecFgLEV+uBCkNdOKO
+    BrEY/T5tarHXQQesor8bTtvIbutd6FBRaZbs907FQPVQvOGhXhO2uvJxH3cS9xSY
+    SzpTWlf0sP6fRWwYUEfK1+JzjWnmVj51O7sxdaSZMvNCoQjycQoAnaFXnUGTuqb4
+    BoT8/D++l+LIZfjPgUMy/xVABjq2Hd3tsXQvPO+iohK+Q/43eKSpEVW5Hx6zqaOP
+    pmlivFQ+vxoa9jXnPBFDKjN/bySG7Nt+47iMPVZb8EVI9v0r83iGXZy/C05DZ33D
+    jvvkoUZdHUEe5TWx7R55HfbXrBa3gmFkaORbFeum6G5fKTXhROK1E14VhF/xiolR
+    T5CwBe3JWO3nm/8stKHNHczEV2vPWzDuy8oreb6e15CgpzFNXWUk6nNqd/U/duf2
+    rIC0VgTGw3Y7Xw==
+    -----END CERTIFICATE-----

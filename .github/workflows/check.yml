@@ -57,8 +57,8 @@ jobs:
           bad = []
           if not re.fullmatch(r"v\d+\.\d+\.\d+\+rke2r\d+", str(r.get("rke2", ""))):
               bad.append(f"rke2 is {r.get('rke2')!r}, not vX.Y.Z+rke2rN")
-          if "release" in r:
-              bad.append("release: the version is the tag, not a key of this file")
+          if r.get("release") != "unreleased":
+              bad.append("release: must be 'unreleased' on main; Kargo writes the version on the stage branch")
           charts = r.get("charts") or {}
           bad += [f"no version for chart {c}" for c in catalogue["charts"]
                   if not (charts.get(c) or {}).get("version")]

@@ -24,7 +24,7 @@ platform/apps/        the app of apps of a stage: one Argo CD Application per
                       versions (M5)
 platform/<service>/   services of test and demo, one values file per stage (M5)
 tenants/<client>.yaml one file per client (M7)
-kargo/                warehouses and stages (M5)
+kargo/platform/       Kargo project platform: release tags to test, then demo
 ```
 
 ## Rules
