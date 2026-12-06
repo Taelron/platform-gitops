@@ -38,6 +38,8 @@ jobs:
   tag:
     runs-on: ubuntu-latest
     environment: release
+    # Second guard beside the environment's main-only policy (tofu/github).
+    if: github.ref == 'refs/heads/main'
     steps:
       # taelron-kargo's token, for platform-gitops only, contents write only.
       - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
@@ -51,8 +53,13 @@ jobs:
         with:
           fetch-depth: 0
           fetch-tags: true
+          # The app token is not kept in .git/config: only the push below and
+          # the gh step receive it.
           token: ${{ steps.app.outputs.token }}
+          persist-credentials: false
       - name: Tag each release that has no tag, check the others
+        env:
+          APP_TOKEN: ${{ steps.app.outputs.token }}
         run: |
           set -euo pipefail
           git config user.name "taelron-kargo[bot]"
@@ -80,7 +87,8 @@ jobs:
               continue
             fi
             git tag -a "$tag" -m "Platform release $version" "$commit"
-            git push origin "refs/tags/$tag"
+            git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$APP_TOKEN" | base64 -w0)" \
+              push origin "refs/tags/$tag"
             echo "$tag -> $commit"
           done
           exit "$bad"
