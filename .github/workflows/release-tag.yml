@@ -10,8 +10,12 @@
 # Who may tag: only the release deploy key (platform-infra, tofu/github,
 # release.tf and rulesets.tf). Its private half is the secret RELEASE_TAG_KEY
 # of environment "release", which only main may use; this job pushes the tag
-# over SSH with it. The workflow token stays read-only: a bypass for GitHub
-# Actions would let any workflow, from any branch, create release tags.
+# over SSH with it. GitHub Actions has no bypass on the tag rulesets, so the
+# workflow token can never create a release tag, from any branch.
+#
+# Then each release tag without a GitHub Release gets one: "Platform
+# <version>", its notes the release file and what changed since the previous
+# release. gh release create --verify-tag only uses an existing tag.
 name: release-tag
 
 on:
@@ -30,6 +34,10 @@ jobs:
   tag:
     runs-on: ubuntu-latest
     environment: release
+    # contents: write for the GitHub Releases API only: the tag rulesets
+    # refuse this token any tag (no GitHub Actions bypass).
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -70,3 +78,52 @@ jobs:
             echo "$tag -> $commit"
           done
           exit "$bad"
+
+      - name: A GitHub Release for each release tag that has none
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import pathlib, re, subprocess, yaml
+
+          def key(v):
+              return tuple(int(x) for x in v.split("."))
+
+          def flat(d, prefix=""):
+              out = {}
+              for k, v in (d or {}).items():
+                  name = f"{prefix}{k}"
+                  if isinstance(v, dict):
+                      out.update(flat(v, name + "."))
+                  else:
+                      out[name] = v
+              return out
+
+          files = sorted(
+              (f for f in pathlib.Path("platform/releases").glob("*.yaml")
+               if re.fullmatch(r"\d{4}\.(1[0-2]|[1-9])\.\d+", f.stem)),
+              key=lambda f: key(f.stem))
+          existing = set(subprocess.run(
+              ["gh", "release", "list", "--limit", "1000", "--json", "tagName", "--jq", ".[].tagName"],
+              check=True, capture_output=True, text=True).stdout.split())
+          previous = None
+          for f in files:
+              version, tag = f.stem, f"platform-{f.stem}"
+              current = flat(yaml.safe_load(f.read_text()))
+              if tag not in existing and subprocess.run(
+                      ["git", "rev-parse", "-q", "--verify", f"refs/tags/{tag}"],
+                      capture_output=True).returncode == 0:
+                  lines = [f"Platform release {version}.", ""]
+                  if previous:
+                      before = flat(yaml.safe_load(previous.read_text()))
+                      changes = [f"- `{k}`: {before.get(k, '(none)')} → {current.get(k, '(removed)')}"
+                                 for k in sorted(set(before) | set(current))
+                                 if k != "release" and before.get(k) != current.get(k)]
+                      lines += [f"Changed since {previous.stem}:", ""] + (changes or ["- nothing"]) + [""]
+                  lines += ["Release file `" + str(f) + "`:", "", "```yaml", f.read_text().rstrip(), "```"]
+                  subprocess.run(
+                      ["gh", "release", "create", tag, "--verify-tag",
+                       "--title", f"Platform {version}", "--notes", "\n".join(lines)],
+                      check=True)
+                  print(f"release {tag} created")
+              previous = f
