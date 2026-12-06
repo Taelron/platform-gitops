@@ -1,0 +1,7 @@
+apiVersion: v2
+name: platform-apps
+description: >-
+  The platform services of one stage (test or demo): one Argo CD Application
+  per entry of platform/versions.yaml, each reading the stage branch.
+type: application
+version: 1.0.0

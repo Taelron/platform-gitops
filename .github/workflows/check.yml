@@ -24,6 +24,10 @@ jobs:
           for p in sorted(pathlib.Path(".").rglob("*.y*ml")):
               if ".git" in p.parts or ".github" in p.parts:
                   continue
+              # A Helm chart's templates are not YAML until rendered: the
+              # next step renders platform/apps and parses the output.
+              if p.parent.name == "templates" and (p.parent.parent / "Chart.yaml").exists():
+                  continue
               try:
                   docs = [d for d in yaml.safe_load_all(p.read_text()) if d]
               except yaml.YAMLError as e:
@@ -32,6 +36,26 @@ jobs:
               for d in docs:
                   if isinstance(d, dict) and d.get("kind") == "Secret":
                       bad.append(f"{p}: holds a Secret ({d.get('metadata', {}).get('name')})")
+          print("\n".join(bad) or "ok")
+          sys.exit(1 if bad else 0)
+      # platform/apps for each stage: renders (helm is on the runner), and
+      # the output parses and holds only Argo CD Applications.
+      - name: Render platform/apps for test and demo
+        run: |
+          for stage in test demo; do
+            helm template "platform-$stage" platform/apps -f platform/versions.yaml \
+              -f "platform/apps/values-$stage.yaml" > "/tmp/apps-$stage.yaml"
+          done
+      - name: Check the rendered Applications
+        shell: python
+        run: |
+          import sys, yaml
+          bad = []
+          for stage in ("test", "demo"):
+              docs = [d for d in yaml.safe_load_all(open(f"/tmp/apps-{stage}.yaml")) if d]
+              bad += [f"{stage}: {d.get('kind')} {d.get('metadata', {}).get('name')}"
+                      for d in docs if d.get("kind") != "Application"]
+              print(f"{stage}: {len(docs)} Applications")
           print("\n".join(bad) or "ok")
           sys.exit(1 if bad else 0)
 

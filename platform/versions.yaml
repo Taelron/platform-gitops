@@ -1,8 +1,33 @@
 # The one list of versions for test and demo (GitOps with Argo CD and Kargo,
-# pattern 1): RKE2, each chart, each image digest. Kargo copies it to each
-# stage branch with the rest of the Freight. A bump is a pull request to main;
-# it reaches test automatically, then demo when Gaetan promotes it.
+# pattern 1). Kargo copies it to each stage branch with the rest of the
+# Freight. A bump is a pull request to main; it reaches test automatically,
+# then demo when Gaetan promotes it.
 #
-# rke2 must equal spec.version of the RKE2ControlPlane in clusters/test and
+# It is also the values file of platform/apps, which renders one Argo CD
+# Application per entry of charts and manifests.
+
+# Must equal spec.version of the RKE2ControlPlane in clusters/test and
 # clusters/demo: platform-infra's stage_apply.yml refuses a difference.
 rke2: v1.36.6+rke2r1
+
+# Helm charts: repository, chart, exact version, the namespace it runs in,
+# and the values that pin its images by digest. Each service's own values are
+# in platform/<name>/values.yaml (and values-<stage>.yaml when they differ).
+charts:
+  kube-state-metrics:
+    repo: https://prometheus-community.github.io/helm-charts
+    chart: kube-state-metrics
+    version: 9.1.1
+    namespace: kube-state-metrics
+    values:
+      image:
+        tag: v2.20.0
+        sha: 42cfe3723a5f058171c627537fb57a3ea0f26e4380fa18555a95cb1a1b4cfc5b
+
+# Plain manifests in platform/<name>/ (or platform/<name>/<stage>/ with
+# perStage), images pinned by digest in the files themselves.
+manifests:
+  local-path:
+    namespace: local-path-storage
+  cilium-lb:
+    perStage: true

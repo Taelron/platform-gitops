@@ -1,0 +1,71 @@
+{{- /*
+One Argo CD Application per platform service of the stage, in shared's
+argocd namespace, named <stage>-<service>. Every source reads the stage
+branch, never main: only what Kargo promoted reaches the stage.
+Values: platform/versions.yaml, then values-<stage>.yaml.
+*/ -}}
+{{- $repo := "https://github.com/Taelron/platform-gitops.git" }}
+{{- range $name, $c := .Values.charts }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ $.Values.stage }}-{{ $name }}
+  namespace: argocd
+  labels:
+    taelron.com/stage: {{ $.Values.stage }}
+spec:
+  project: default
+  sources:
+    - repoURL: {{ $c.repo }}
+      chart: {{ $c.chart }}
+      targetRevision: {{ $c.version | quote }}
+      helm:
+        releaseName: {{ $name }}
+        valueFiles:
+          - $values/platform/{{ $name }}/values.yaml
+          - $values/platform/{{ $name }}/values-{{ $.Values.stage }}.yaml
+        ignoreMissingValueFiles: true
+        {{- with $c.values }}
+        valuesObject:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+    - repoURL: {{ $repo }}
+      targetRevision: {{ $.Values.revision }}
+      ref: values
+  destination:
+    server: {{ $.Values.server }}
+    namespace: {{ $c.namespace }}
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true
+{{- end }}
+{{- range $name, $m := .Values.manifests }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ $.Values.stage }}-{{ $name }}
+  namespace: argocd
+  labels:
+    taelron.com/stage: {{ $.Values.stage }}
+spec:
+  project: default
+  source:
+    repoURL: {{ $repo }}
+    targetRevision: {{ $.Values.revision }}
+    path: platform/{{ $name }}{{ if $m.perStage }}/{{ $.Values.stage }}{{ end }}
+  destination:
+    server: {{ $.Values.server }}
+    {{- with $m.namespace }}
+    namespace: {{ . }}
+    {{- end }}
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+{{- end }}
