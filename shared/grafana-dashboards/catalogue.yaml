@@ -393,6 +393,7 @@ relations:
   - {from: argocd, to: demo, type: routes_to, flows: [4]}
   - {from: kargo, to: argocd, type: depends_on}
   - {from: kargo, to: argo_rollouts, type: depends_on}
+  - {from: kargo, to: aap, type: depends_on, flows: [25], rate: [['192\.168\.20\..*', '192\.168\.10\.12']]}
   - {from: aap, to: host, type: depends_on, flows: [18]}
   - {from: aap, to: shared_vm, type: depends_on, flows: [8]}
   # Data
