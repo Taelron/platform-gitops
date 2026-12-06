@@ -26,6 +26,8 @@ spec:
     args:
       - name: api
         value: https://192.168.30.10:6443
+      - name: stage
+        value: test
 ---
 apiVersion: kargo.akuity.io/v1alpha1
 kind: Stage
@@ -50,3 +52,5 @@ spec:
     args:
       - name: api
         value: https://192.168.40.10:6443
+      - name: stage
+        value: demo

@@ -3,11 +3,13 @@
 # Argo CD Application of the stage to be Healthy before verifying.
 #
 # First check: the stage's Kubernetes API answers /readyz with "ok", through
-# flow 4 (shared to the test and demo cluster API). /readyz is public in
-# Kubernetes and returns no data, so the certificate is not checked here
-# (-k); the cluster's CA is not known in shared. More checks (public names
-# with a valid certificate, metrics in Mimir) come with the services that
-# provide them.
+# flow 4 (shared to the test and demo cluster API). RKE2 refuses anonymous
+# requests (401), so the check uses the token of the stage's ServiceAccount
+# kargo-verify, which may only read /readyz, /livez and /version, and checks
+# TLS against the stage cluster's CA: both in Secret verify-<stage>, written
+# by platform-infra's stage_apply.yml. The token never appears in the Job's
+# spec. More checks (public names with a valid certificate, metrics in Mimir)
+# come with the services that provide them.
 apiVersion: argoproj.io/v1alpha1
 kind: AnalysisTemplate
 metadata:
@@ -16,6 +18,7 @@ metadata:
 spec:
   args:
     - name: api
+    - name: stage
   metrics:
     - name: api-ready
       provider:
@@ -30,14 +33,23 @@ spec:
                   runAsNonRoot: true
                   runAsUser: 100
                   seccompProfile: {type: RuntimeDefault}
+                volumes:
+                  - name: verify
+                    secret:
+                      secretName: "verify-{{ args.stage }}"
                 containers:
                   - name: readyz
                     # curl 8.23.0, the multi-arch index, by digest.
                     image: docker.io/curlimages/curl@sha256:3fb7e13e5d179a845c97d78204f3f1064d1907037f26a3ebf91710571151fd93
                     command: [sh, -c]
                     args:
-                      - test "$(curl -sk --max-time 10 "$0/readyz")" = ok
+                      - >-
+                        out=$(curl -s --max-time 10 --cacert /verify/ca.crt
+                        -H "Authorization: Bearer $(cat /verify/token)" "$0/readyz");
+                        echo "readyz: $out"; test "$out" = ok
                       - "{{ args.api }}"
+                    volumeMounts:
+                      - {name: verify, mountPath: /verify, readOnly: true}
                     securityContext:
                       allowPrivilegeEscalation: false
                       readOnlyRootFilesystem: true
