@@ -64,6 +64,8 @@ spec:
     - uses: http
       as: launch
       config:
+        # Never "}}" inside an expression: Kargo ends ${{ ... }} at the first
+        # "}}", so nested maps close with "} }".
         method: POST
         url: ${{ vars.aap }}/job_templates/stage%3A%20apply++Taelron/launch/
         headers:
@@ -72,7 +74,7 @@ spec:
           - name: Content-Type
             value: application/json
         body: |-
-          ${{ quote(asJSON({"extra_vars": {"stage_apply_name": ctx.stage, "stage_apply_commit": task.outputs['push'].commit}})) }}
+          ${{ quote(asJSON({"extra_vars": {"stage_apply_name": ctx.stage, "stage_apply_commit": task.outputs['push'].commit} })) }}
         successExpression: response.status == 201
         failureExpression: response.status >= 400
         outputs:
