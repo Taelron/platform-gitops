@@ -64,11 +64,11 @@ spec:
     - uses: http
       as: launch
       config:
-        # The body is JSON text with two expressions inside, never one whole
-        # expression: quote(asJSON(...)) sent a quoted string, which AAP
-        # refuses ("not a JSON object", HTTP 400). Both values are safe to
-        # embed: the stage is test or demo, the commit a hex SHA. And never
-        # "}}" inside an expression: Kargo ends ${{ ... }} at the first "}}".
+        # The body must be a string: Kargo turns JSON text into an object even
+        # with expressions inside it ("Expected: string, given: object"), so
+        # one quote(asJSON(...)) expression. Never "}}" inside an expression:
+        # Kargo ends ${{ ... }} at the first "}}". On failure, AAP's answer is
+        # in the promotion's message (errorExpression).
         method: POST
         url: ${{ vars.aap }}/job_templates/stage%3A%20apply++Taelron/launch/
         headers:
@@ -77,9 +77,10 @@ spec:
           - name: Content-Type
             value: application/json
         body: |-
-          {"extra_vars": {"stage_apply_name": "${{ ctx.stage }}", "stage_apply_commit": "${{ task.outputs['push'].commit }}"}}
+          ${{ quote(asJSON({"extra_vars": {"stage_apply_name": ctx.stage, "stage_apply_commit": task.outputs['push'].commit} })) }}
         successExpression: response.status == 201
         failureExpression: response.status >= 400
+        errorExpression: toJSON(response.body)
         outputs:
           - name: jobId
             fromExpression: response.body.job
