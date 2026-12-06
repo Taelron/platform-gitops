@@ -1,0 +1,8 @@
+# The one list of versions for test and demo (GitOps with Argo CD and Kargo,
+# pattern 1): RKE2, each chart, each image digest. Kargo copies it to each
+# stage branch with the rest of the Freight. A bump is a pull request to main;
+# it reaches test automatically, then demo when Gaetan promotes it.
+#
+# rke2 must equal spec.version of the RKE2ControlPlane in clusters/test and
+# clusters/demo: platform-infra's stage_apply.yml refuses a difference.
+rke2: v1.36.6+rke2r1
