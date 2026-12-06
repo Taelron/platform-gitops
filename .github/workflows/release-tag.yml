@@ -7,10 +7,11 @@
 # commit is on main. An existing tag must point at that commit: otherwise the
 # run fails, and nothing moves or deletes a tag here.
 #
-# Who may tag: only the release deploy key (platform-infra, tofu/github,
-# release.tf and rulesets.tf). Its private half is the secret RELEASE_TAG_KEY
-# of environment "release", which only main may use; this job pushes the tag
-# over SSH with it. GitHub Actions has no bypass on the tag rulesets, so the
+# Who may tag: only the GitHub App taelron-kargo (platform-infra,
+# tofu/github, rulesets.tf). Its private key is the secret KARGO_APP_KEY of
+# environment "release", which only main may use; this job takes a one-hour
+# token of the app from it, and pushes the tag and creates the Release with
+# that token. GitHub Actions has no bypass on the tag rulesets, so the
 # workflow token can never create a release tag, from any branch.
 #
 # Then each release tag without a GitHub Release gets one: "Platform
@@ -34,23 +35,25 @@ jobs:
   tag:
     runs-on: ubuntu-latest
     environment: release
-    # contents: write for the GitHub Releases API only: the tag rulesets
-    # refuse this token any tag (no GitHub Actions bypass).
-    permissions:
-      contents: write
     steps:
+      # taelron-kargo's token, for platform-gitops only, contents write only.
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: app
+        with:
+          app-id: 6084874
+          private-key: ${{ secrets.KARGO_APP_KEY }}
+          repositories: platform-gitops
+          permission-contents: write
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           fetch-tags: true
-          # Clones and pushes over SSH with the release deploy key; GitHub's
-          # host key is checked (ssh-strict, the default).
-          ssh-key: ${{ secrets.RELEASE_TAG_KEY }}
+          token: ${{ steps.app.outputs.token }}
       - name: Tag each release that has no tag, check the others
         run: |
           set -euo pipefail
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name "taelron-kargo[bot]"
+          git config user.email "taelron-kargo[bot]@users.noreply.github.com"
           bad=0
           for f in platform/releases/*.yaml; do
             version=$(basename "$f" .yaml)
@@ -81,7 +84,7 @@ jobs:
 
       - name: A GitHub Release for each release tag that has none
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
         shell: python
         run: |
           import pathlib, re, subprocess, yaml
