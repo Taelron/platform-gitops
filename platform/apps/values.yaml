@@ -1,0 +1,21 @@
+# The catalogue of the platform services of test and demo: what runs and
+# where, no numbers. Their versions come from the release
+# (platform/releases/<YYYY.M.N>.yaml, copied by Kargo to the stage branch as
+# platform/release.yaml): rendering fails if a chart has none.
+
+catalogue:
+  # Helm charts: repository, chart, namespace. Values in
+  # platform/<name>/values.yaml (and values-<stage>.yaml when they differ).
+  charts:
+    kube-state-metrics:
+      repo: https://prometheus-community.github.io/helm-charts
+      chart: kube-state-metrics
+      namespace: kube-state-metrics
+
+  # Plain manifests in platform/<name>/ (or platform/<name>/<stage>/ with
+  # perStage), images pinned by digest in the files themselves.
+  manifests:
+    local-path:
+      namespace: local-path-storage
+    cilium-lb:
+      perStage: true

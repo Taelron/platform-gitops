@@ -15,8 +15,9 @@
 # OS:        openSUSE Leap Micro 6.2 (decision 31), backing image on the host.
 # CNI:       Cilium with Hubble, alongside Istio (decision 27), replacing
 #            kube-proxy, so its L2 announcements give the gateway IPs.
-# Version:   spec.version of the RKE2ControlPlane equals rke2 in
-#            platform/versions.yaml; stage_apply.yml refuses a difference.
+# Version:   none here. The RKE2 version is the release's (rke2 in
+#            platform/releases/<YYYY.M.N>.yaml): stage_apply.yml sets
+#            spec.version of the RKE2ControlPlane from it before applying.
 ---
 apiVersion: cluster.x-k8s.io/v1beta2
 kind: Cluster
@@ -71,6 +72,7 @@ metadata:
   name: test
   namespace: test
 spec:
+  # Replaced by the release's rke2 (stage_apply.yml): not authoritative.
   version: v1.36.6+rke2r1
   replicas: 1
   registrationMethod: control-plane-endpoint

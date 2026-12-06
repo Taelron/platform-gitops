@@ -1,0 +1,48 @@
+# A platform release is tagged platform-<YYYY.M.N> on the commit that adds its
+# file (PO decision of 6 December 2026, TAE-139): Kargo's Warehouse platform
+# subscribes to those tags, so one Freight is one release.
+#
+# On every push to main that touches platform/releases/: each release file
+# without its tag gets one, on the commit that added the file. A tag is never
+# moved or deleted here. The default-branch rulesets target branches only,
+# so they do not block a tag push.
+name: release-tag
+
+on:
+  push:
+    branches: [main]
+    paths: ["platform/releases/*.yaml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-tag
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Tag each release that has no tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for f in platform/releases/*.yaml; do
+            version=$(basename "$f" .yaml)
+            if ! [[ "$version" =~ ^[0-9]{4}\.(1[0-2]|[1-9])\.[0-9]+$ ]]; then
+              echo "skip $f: not YYYY.M.N"; continue
+            fi
+            tag="platform-$version"
+            if git rev-parse -q --verify "refs/tags/$tag" >/dev/null; then
+              echo "$tag exists"; continue
+            fi
+            commit=$(git log --diff-filter=A --format=%H -n 1 -- "$f")
+            git tag -a "$tag" -m "Platform release $version" "$commit"
+            git push origin "refs/tags/$tag"
+            echo "$tag -> $commit"
+          done
