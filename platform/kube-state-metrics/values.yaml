@@ -1,7 +1,7 @@
 # kube-state-metrics in test and demo, beside Alloy (decision 20): what pods
 # request and limit, and each object's state, for the capacity dashboards.
 # The stage's Alloy scrapes it and sends to Mimir in shared. Chart version and
-# image digest: the platform release (platform/releases/).
+# image digest: the platform release (platform/release.yaml).
 
 # What the dashboards use, nothing more: no secrets and no configmaps. The
 # chart builds its ClusterRole from this list, and a list on Secrets returns
