@@ -2,10 +2,15 @@
 One Argo CD Application per platform service of the stage, in shared's
 argocd namespace, named <stage>-<service>. Every source reads the stage
 branch, never main: only what Kargo promoted reaches the stage.
-Values: platform/versions.yaml, then values-<stage>.yaml.
+Values: values.yaml (the catalogue), the release (platform/release.yaml on
+the stage branch: charts.<name>.version and the values that pin its images),
+then values-<stage>.yaml.
 */ -}}
 {{- $repo := "https://github.com/Taelron/platform-gitops.git" }}
-{{- range $name, $c := .Values.charts }}
+{{- range $name, $c := .Values.catalogue.charts }}
+{{- $rel := required (printf "release: no entry for chart %s" $name) (index ($.Values.charts | default dict) $name) }}
+{{- $version := required (printf "release: no version for chart %s" $name) $rel.version }}
+{{- $pins := omit $rel "version" }}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application
@@ -19,14 +24,14 @@ spec:
   sources:
     - repoURL: {{ $c.repo }}
       chart: {{ $c.chart }}
-      targetRevision: {{ $c.version | quote }}
+      targetRevision: {{ $version | quote }}
       helm:
         releaseName: {{ $name }}
         valueFiles:
           - $values/platform/{{ $name }}/values.yaml
           - $values/platform/{{ $name }}/values-{{ $.Values.stage }}.yaml
         ignoreMissingValueFiles: true
-        {{- with $c.values }}
+        {{- with $pins }}
         valuesObject:
           {{- toYaml . | nindent 10 }}
         {{- end }}
@@ -44,7 +49,7 @@ spec:
       - CreateNamespace=true
       - ServerSideApply=true
 {{- end }}
-{{- range $name, $m := .Values.manifests }}
+{{- range $name, $m := .Values.catalogue.manifests }}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application

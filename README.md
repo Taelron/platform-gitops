@@ -12,9 +12,16 @@ Platform).
 clusters/<name>/      shared, test, demo: Cluster API objects (Cluster,
                       RKE2ControlPlane, LibvirtCluster, LibvirtMachineTemplate),
                       applied to the mgmt cluster (Rancher, Turtles, CAPRKE2,
-                      CAPLV); shared's once by AAP, test and demo by Argo CD
+                      CAPLV); shared's once by AAP, test and demo through
+                      their Kargo stages (an AAP job applies them)
 bootstrap/            the root application (M5)
 shared/<service>/     shared's own services, from main (M5)
+platform/releases/    the platform releases, <YYYY.M.N>.yaml: only numbers
+                      (RKE2, chart versions, image digests); immutable, each
+                      tagged platform-<YYYY.M.N> (M5)
+platform/apps/        the app of apps of a stage: one Argo CD Application per
+                      service of its catalogue (values.yaml), at the release's
+                      versions (M5)
 platform/<service>/   services of test and demo, one values file per stage (M5)
 tenants/<client>.yaml one file per client (M7)
 kargo/                warehouses and stages (M5)
@@ -22,9 +29,12 @@ kargo/                warehouses and stages (M5)
 
 ## Rules
 
-- Two paths, never mixed: shared's services and the cluster definitions from
-  `main` by Argo CD; everything in test and demo only through Kargo, which
-  writes `stage/test` and `stage/demo`. Never commit to `stage/*`.
+- Two paths, never mixed: shared's services and shared's cluster definition
+  from `main`; everything in test and demo, their clusters included, only
+  through Kargo, which writes `stage/test` and `stage/demo`. Never commit to
+  `stage/*`.
+- The platform is versioned by releases: a release file goes test, then demo.
+  A patch is a new release file, never a change to a merged one.
 - Charts at an exact version, images by digest.
 - No Secret in Git. A cluster's datastore Secret and CAPLV's SSH key are made
   on mgmt by `platform-infra` (role `k3s_rancher`) from SSM and the host;

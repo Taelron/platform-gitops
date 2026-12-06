@@ -1,4 +1,5 @@
-# Every pull request: each YAML file parses, and none holds a Secret; the
+# Every pull request: each YAML file parses, and none holds a Secret; each
+# platform release is well formed and merged ones are unchanged; the
 # catalogue covers every application, role and flow. Every day too,
 # for a role or a flow added in platform-infra.
 name: check
@@ -38,12 +39,58 @@ jobs:
                       bad.append(f"{p}: holds a Secret ({d.get('metadata', {}).get('name')})")
           print("\n".join(bad) or "ok")
           sys.exit(1 if bad else 0)
-      # platform/apps for each stage: renders (helm is on the runner), and
-      # the output parses and holds only Argo CD Applications.
+  # The platform releases (PO decision of 6 December 2026, TAE-139): each file
+  # platform/releases/<YYYY.M.N>.yaml is well formed, a merged one is never
+  # changed, and platform/apps renders with the newest.
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Check every release file
+        shell: python
+        run: |
+          import pathlib, re, sys, yaml
+          catalogue = yaml.safe_load(open("platform/apps/values.yaml"))["catalogue"]
+          bad = []
+          files = sorted(pathlib.Path("platform/releases").glob("*.y*ml"))
+          for p in files:
+              if not re.fullmatch(r"\d{4}\.(1[0-2]|[1-9])\.\d+\.yaml", p.name):
+                  bad.append(f"{p}: not named YYYY.M.N.yaml")
+                  continue
+              r = yaml.safe_load(p.read_text()) or {}
+              if str(r.get("release")) != p.name[:-5]:
+                  bad.append(f"{p}: release is {r.get('release')!r}, not {p.name[:-5]}")
+              if not r.get("rke2"):
+                  bad.append(f"{p}: no rke2")
+              charts = r.get("charts") or {}
+              bad += [f"{p}: no version for chart {c}" for c in catalogue["charts"]
+                      if not (charts.get(c) or {}).get("version")]
+          if not files:
+              bad.append("platform/releases: no release file")
+          print("\n".join(bad) or f"ok: {len(files)} release files")
+          sys.exit(1 if bad else 0)
+      - name: Refuse a change to a merged release file
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+        run: |
+          changed=$(git diff --name-only --diff-filter=MDR "origin/$BASE...HEAD" -- platform/releases/)
+          if [ -n "$changed" ]; then
+            echo "A merged release is immutable; a patch is a new file:"; echo "$changed"; exit 1
+          fi
+          echo "ok: no merged release file changed"
+      # platform/apps for each stage, with the newest release as the stage
+      # branch will hold it (platform/release.yaml): renders (helm is on the
+      # runner), and the output parses and holds only Argo CD Applications.
       - name: Render platform/apps for test and demo
         run: |
+          newest=platform/releases/$(cd platform/releases && ls *.yaml | sort -t. -k1,1n -k2,2n -k3,3n | tail -1)
+          echo "newest release: $newest"
           for stage in test demo; do
-            helm template "platform-$stage" platform/apps -f platform/versions.yaml \
+            helm template "platform-$stage" platform/apps -f platform/apps/values.yaml -f "$newest" \
               -f "platform/apps/values-$stage.yaml" > "/tmp/apps-$stage.yaml"
           done
       - name: Check the rendered Applications
