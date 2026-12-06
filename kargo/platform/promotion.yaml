@@ -64,11 +64,14 @@ spec:
     - uses: http
       as: launch
       config:
-        # The body must be a string: Kargo turns JSON text into an object even
-        # with expressions inside it ("Expected: string, given: object"), so
-        # one quote(asJSON(...)) expression. Never "}}" inside an expression:
-        # Kargo ends ${{ ... }} at the first "}}". On failure, AAP's answer is
-        # in the promotion's message (errorExpression).
+        # The body as Kargo documents it (http step, "Posting to Slack"):
+        # quote() of the object itself, which keeps the result a JSON string.
+        # Not quote(asJSON(...)): asJSON already returns a string, and AAP
+        # could not parse what that sent ("Expecting value", HTTP 400). Not
+        # JSON text with expressions inside: Kargo coerces it to an object,
+        # which the field refuses. Never "}}" inside an expression: Kargo
+        # ends ${{ ... }} at the first "}}". On failure, AAP's answer is in
+        # the promotion's message (errorExpression).
         method: POST
         url: ${{ vars.aap }}/job_templates/stage%3A%20apply++Taelron/launch/
         headers:
@@ -76,8 +79,13 @@ spec:
             value: Bearer ${{ secret('aap').token }}
           - name: Content-Type
             value: application/json
-        body: |-
-          ${{ quote(asJSON({"extra_vars": {"stage_apply_name": ctx.stage, "stage_apply_commit": task.outputs['push'].commit} })) }}
+        body: |
+          ${{ quote({
+            "extra_vars": {
+              "stage_apply_name": ctx.stage,
+              "stage_apply_commit": task.outputs['push'].commit
+            }
+          }) }}
         successExpression: response.status == 201
         failureExpression: response.status >= 400
         errorExpression: toJSON(response.body)
