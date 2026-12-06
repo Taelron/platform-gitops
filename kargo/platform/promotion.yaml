@@ -64,8 +64,11 @@ spec:
     - uses: http
       as: launch
       config:
-        # Never "}}" inside an expression: Kargo ends ${{ ... }} at the first
-        # "}}", so nested maps close with "} }".
+        # The body is JSON text with two expressions inside, never one whole
+        # expression: quote(asJSON(...)) sent a quoted string, which AAP
+        # refuses ("not a JSON object", HTTP 400). Both values are safe to
+        # embed: the stage is test or demo, the commit a hex SHA. And never
+        # "}}" inside an expression: Kargo ends ${{ ... }} at the first "}}".
         method: POST
         url: ${{ vars.aap }}/job_templates/stage%3A%20apply++Taelron/launch/
         headers:
@@ -74,7 +77,7 @@ spec:
           - name: Content-Type
             value: application/json
         body: |-
-          ${{ quote(asJSON({"extra_vars": {"stage_apply_name": ctx.stage, "stage_apply_commit": task.outputs['push'].commit} })) }}
+          {"extra_vars": {"stage_apply_name": "${{ ctx.stage }}", "stage_apply_commit": "${{ task.outputs['push'].commit }}"}}
         successExpression: response.status == 201
         failureExpression: response.status >= 400
         outputs:
